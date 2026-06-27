@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Search: {{ query }} — ToyShop{% endblock %}
+
+{% block content %}
+<div class="search-page">
+  <div class="search-header">
+    <form method="get" action="{% url 'products:search' %}" class="search-form-lg">
+      <input type="text" name="q" value="{{ query }}" placeholder="Search for toys, brands, age groups…" autofocus>
+      <button type="submit" class="btn-primary">Search</button>
+    </form>
+    {% if query %}
+      <p class="search-meta">
+        <strong>{{ total }}</strong> result{{ total|pluralize }} for "<em>{{ query }}</em>"
+      </p>
+    {% endif %}
+  </div>
+
+  {% if page_obj.object_list %}
+    <div class="product-grid">
+      {% for product in page_obj %}
+        {% include 'products/partials/product_card.html' %}
+      {% endfor %}
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="pagination">
+      {% if page_obj.has_previous %}
+        <a href="?q={{ query }}&page={{ page_obj.previous_page_number }}" class="page-btn">← Prev</a>
+      {% endif %}
+      {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}
+          <span class="page-btn active">{{ num }}</span>
+        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+          <a href="?q={{ query }}&page={{ num }}" class="page-btn">{{ num }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if page_obj.has_next %}
+        <a href="?q={{ query }}&page={{ page_obj.next_page_number }}" class="page-btn">Next →</a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+  {% elif query %}
+    <div class="empty-state large">
+      <span>🔍</span>
+      <h3>No results for "{{ query }}"</h3>
+      <p>Try a different search term or <a href="{% url 'products:list' %}">browse all toys</a>.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

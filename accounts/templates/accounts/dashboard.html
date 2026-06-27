@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block title %}My Account — ToyShop{% endblock %}
+
+{% block content %}
+<div class="dashboard-page">
+  <div class="dashboard-hero">
+    <div class="avatar-circle">{{ request.user.first_name|first|upper }}{{ request.user.last_name|first|upper }}</div>
+    <div>
+      <h1>Hello, {{ request.user.first_name }}!</h1>
+      <p>{{ request.user.email }}</p>
+    </div>
+    <a href="{% url 'accounts:profile_edit' %}" class="btn-outline">Edit Profile</a>
+  </div>
+
+  <div class="dashboard-grid">
+
+    <!-- Recent Orders -->
+    <section class="dash-card">
+      <div class="dash-card-header">
+        <h2>Recent Orders</h2>
+        <a href="{% url 'orders:list' %}" class="see-all">See all →</a>
+      </div>
+      {% if recent_orders %}
+        <table class="dash-table">
+          <thead><tr><th>Order #</th><th>Date</th><th>Items</th><th>Total</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for order in recent_orders %}
+            <tr>
+              <td><a href="{% url 'orders:detail' order.id %}">#{{ order.id }}</a></td>
+              <td>{{ order.created_at|date:"d M Y" }}</td>
+              <td>{{ order.items.count }}</td>
+              <td>₹{{ order.total_price }}</td>
+              <td><span class="status-badge status-{{ order.status }}">{{ order.get_status_display }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div class="empty-state">
+          <span>🛍️</span>
+          <p>No orders yet. <a href="{% url 'products:list' %}">Start shopping!</a></p>
+        </div>
+      {% endif %}
+    </section>
+
+    <!-- Saved Addresses -->
+    <section class="dash-card">
+      <div class="dash-card-header">
+        <h2>Saved Addresses</h2>
+        <a href="{% url 'accounts:address_add' %}" class="btn-small">+ Add New</a>
+      </div>
+      {% if addresses %}
+        {% for addr in addresses %}
+        <div class="address-card {% if addr.is_default %}default{% endif %}">
+          {% if addr.is_default %}<span class="default-badge">Default</span>{% endif %}
+          <strong>{{ addr.full_name }}</strong>
+          <p>{{ addr.address_line1 }}{% if addr.address_line2 %}, {{ addr.address_line2 }}{% endif %}</p>
+          <p>{{ addr.city }}, {{ addr.state }} — {{ addr.pincode }}</p>
+          <p>📞 {{ addr.phone }}</p>
+          <div class="addr-actions">
+            <a href="{% url 'accounts:address_edit' addr.pk %}">Edit</a>
+            <form method="post" action="{% url 'accounts:address_delete' addr.pk %}" style="display:inline">
+              {% csrf_token %}
+              <button type="submit" class="link-danger" onclick="return confirm('Remove this address?')">Remove</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state"><span>📍</span><p>No addresses saved.</p></div>
+      {% endif %}
+    </section>
+
+    <!-- Children Profiles -->
+    <section class="dash-card">
+      <div class="dash-card-header">
+        <h2>Children Profiles</h2>
+        <a href="{% url 'accounts:child_add' %}" class="btn-small">+ Add Child</a>
+      </div>
+      {% if children %}
+        {% for child in children %}
+        <div class="child-card">
+          <div class="child-avatar">{{ child.name|first|upper }}</div>
+          <div>
+            <strong>{{ child.name }}</strong>
+            <p>Age {{ child.age }} · {{ child.get_gender_display }}</p>
+          </div>
+          <div class="child-actions">
+            <a href="{% url 'accounts:child_edit' child.pk %}">Edit</a>
+            <form method="post" action="{% url 'accounts:child_delete' child.pk %}" style="display:inline">
+              {% csrf_token %}
+              <button type="submit" class="link-danger" onclick="return confirm('Remove {{ child.name }}?')">Remove</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state"><span>👧</span><p>Add a child profile for age-based recommendations.</p></div>
+      {% endif %}
+    </section>
+
+  </div>
+</div>
+{% endblock %}

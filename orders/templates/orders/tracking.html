@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+{% block title %}Track Order #{{ order.id }} — ToyShop{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:700px; margin:2rem auto; padding:0 1rem;">
+
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+    <h1 style="font-size:24px; font-weight:800; color:#1a1a2e;">
+      Track Order <span style="color:#f97316;">#{{ order.id }}</span>
+    </h1>
+    <a href="{% url 'orders:detail' order.id %}" 
+       style="font-size:13px; color:#f97316; text-decoration:none;">← Back to Order</a>
+  </div>
+
+  <!-- Status Timeline -->
+  <div style="background:#fff; border:1.5px solid #e5e7eb; border-radius:16px; padding:2rem; margin-bottom:1.5rem;">
+    
+    {% if order.status == 'cancelled' %}
+    <div style="text-align:center; padding:1rem;">
+      <div style="font-size:48px; margin-bottom:1rem;">❌</div>
+      <h2 style="font-size:18px; font-weight:700; color:#ef4444;">Order Cancelled</h2>
+      <p style="font-size:14px; color:#6b7280; margin-top:6px;">
+        This order was cancelled on {{ order.updated_at|date:"d M Y" }}.
+      </p>
+    </div>
+
+    {% elif order.status == 'refunded' %}
+    <div style="text-align:center; padding:1rem;">
+      <div style="font-size:48px; margin-bottom:1rem;">💰</div>
+      <h2 style="font-size:18px; font-weight:700; color:#22c55e;">Refund Processed</h2>
+      <p style="font-size:14px; color:#6b7280; margin-top:6px;">
+        Your refund has been processed successfully.
+      </p>
+    </div>
+
+    {% else %}
+    <!-- Progress Steps -->
+    <div style="position:relative; margin-bottom:2rem;">
+      <div style="display:flex; justify-content:space-between; position:relative;">
+
+        <!-- Progress Line Background -->
+        <div style="position:absolute; top:20px; left:10%; right:10%; height:4px; background:#e5e7eb; z-index:0;"></div>
+        <!-- Progress Line Fill -->
+        <div style="position:absolute; top:20px; left:10%; height:4px; background:#f97316; z-index:1;
+          width:{% if current_index == 0 %}0%{% elif current_index == 1 %}25%{% elif current_index == 2 %}50%{% elif current_index == 3 %}75%{% else %}80%{% endif %};
+          transition:width 0.5s ease;"></div>
+
+        {% for step in steps %}
+        {% with forloop.counter0 as idx %}
+        <div style="display:flex; flex-direction:column; align-items:center; z-index:2; flex:1;">
+          <div style="
+            width:40px; height:40px; border-radius:50%;
+            display:flex; align-items:center; justify-content:center;
+            font-size:16px; font-weight:700; margin-bottom:8px;
+            {% if idx <= current_index %}
+              background:#f97316; color:#fff; box-shadow:0 4px 12px rgba(249,115,22,0.35);
+            {% else %}
+              background:#f3f4f6; color:#9ca3af; border:2px solid #e5e7eb;
+            {% endif %}
+          ">
+            {% if idx < current_index %}✓
+            {% elif idx == current_index %}
+              {% if step == 'pending' %}🕐
+              {% elif step == 'confirmed' %}✅
+              {% elif step == 'processing' %}📦
+              {% elif step == 'shipped' %}🚚
+              {% elif step == 'delivered' %}🎉
+              {% endif %}
+            {% else %}{{ forloop.counter }}
+            {% endif %}
+          </div>
+          <span style="font-size:11px; font-weight:{% if idx <= current_index %}700{% else %}400{% endif %}; 
+            color:{% if idx <= current_index %}#1a1a2e{% else %}#9ca3af{% endif %}; text-align:center;">
+            {% if step == 'pending' %}Pending
+            {% elif step == 'confirmed' %}Confirmed
+            {% elif step == 'processing' %}Processing
+            {% elif step == 'shipped' %}Shipped
+            {% elif step == 'delivered' %}Delivered
+            {% endif %}
+          </span>
+        </div>
+        {% endwith %}
+        {% endfor %}
+
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Current Status Message -->
+    <div style="background:#fff7ed; border:1.5px solid #fed7aa; border-radius:12px; padding:1rem; text-align:center;">
+      <p style="font-size:14px; font-weight:700; color:#1a1a2e; margin-bottom:4px;">
+        Current Status: 
+        <span style="color:#f97316;">{{ order.get_status_display }}</span>
+      </p>
+      <p style="font-size:13px; color:#6b7280;">
+        Last updated: {{ order.updated_at|date:"d M Y, g:i A" }}
+      </p>
+    </div>
+  </div>
+
+  <!-- Tracking History -->
+  {% if tracking %}
+  <div style="background:#fff; border:1.5px solid #e5e7eb; border-radius:16px; padding:1.5rem; margin-bottom:1.5rem;">
+    <h2 style="font-size:16px; font-weight:700; color:#1a1a2e; margin-bottom:1.5rem;">
+      📋 Tracking History
+    </h2>
+    <div style="position:relative;">
+      <div style="position:absolute; left:16px; top:0; bottom:0; width:2px; background:#f3f4f6;"></div>
+      {% for track in tracking %}
+      <div style="display:flex; gap:16px; margin-bottom:1.25rem; position:relative;">
+        <div style="
+          width:32px; height:32px; border-radius:50%; flex-shrink:0;
+          display:flex; align-items:center; justify-content:center;
+          font-size:14px; z-index:1;
+          {% if forloop.last %}background:#f97316; color:#fff;
+          {% else %}background:#f3f4f6; color:#6b7280;{% endif %}
+        ">
+          {% if track.status == 'pending' %}🕐
+          {% elif track.status == 'confirmed' %}✅
+          {% elif track.status == 'processing' %}📦
+          {% elif track.status == 'shipped' %}🚚
+          {% elif track.status == 'delivered' %}🎉
+          {% elif track.status == 'cancelled' %}❌
+          {% elif track.status == 'refunded' %}💰
+          {% endif %}
+        </div>
+        <div style="flex:1; padding-top:4px;">
+          <p style="font-size:14px; font-weight:700; color:#1a1a2e; margin-bottom:2px;">
+            {{ track.get_status_display }}
+          </p>
+          {% if track.message %}
+          <p style="font-size:13px; color:#6b7280; margin-bottom:2px;">{{ track.message }}</p>
+          {% endif %}
+          <p style="font-size:11px; color:#9ca3af;">{{ track.created_at|date:"d M Y, g:i A" }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Order Summary -->
+  <div style="background:#fff; border:1.5px solid #e5e7eb; border-radius:16px; padding:1.5rem;">
+    <h2 style="font-size:16px; font-weight:700; color:#1a1a2e; margin-bottom:1rem;">📦 Order Summary</h2>
+    {% for item in order.items.all %}
+    <div style="display:flex; justify-content:space-between; align-items:center; 
+                padding:10px 0; border-bottom:1px solid #f3f4f6;">
+      <div>
+        <p style="font-size:14px; font-weight:600; color:#1a1a2e;">{{ item.product_name }}</p>
+        <p style="font-size:12px; color:#9ca3af;">Qty: {{ item.quantity }} × ₹{{ item.product_price }}</p>
+      </div>
+      <strong style="font-size:14px; color:#1a1a2e;">₹{{ item.total }}</strong>
+    </div>
+    {% endfor %}
+    <div style="display:flex; justify-content:space-between; margin-top:1rem;">
+      <strong style="font-size:16px; color:#1a1a2e;">Total</strong>
+      <strong style="font-size:16px; color:#f97316;">₹{{ order.total_price }}</strong>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div style="display:flex; gap:12px; margin-top:1.5rem; flex-wrap:wrap;">
+    <a href="{% url 'orders:invoice' order.id %}" 
+       style="background:#1a1a2e; color:#fff; padding:10px 20px; border-radius:8px; 
+              text-decoration:none; font-size:14px; font-weight:600;">
+      📄 Download Invoice
+    </a>
+    {% if order.status in 'pending,confirmed' %}
+    <a href="{% url 'orders:cancel' order.id %}"
+       style="background:#fff; color:#ef4444; border:1.5px solid #ef4444; padding:10px 20px; 
+              border-radius:8px; text-decoration:none; font-size:14px; font-weight:600;">
+      ❌ Cancel Order
+    </a>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

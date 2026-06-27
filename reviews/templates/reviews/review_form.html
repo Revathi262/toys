@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}Write a Review — ToyShop{% endblock %}
+
+{% block content %}
+<div class="form-page">
+  <div class="form-card">
+    <h1>Write a Review</h1>
+    <p class="form-subtitle">Share your experience to help other parents!</p>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      <!-- Star Rating -->
+      <div class="field-group">
+        <label class="filter-label">Your Rating <span style="color:red">*</span></label>
+        <div class="star-rating-input">
+          {% for i in "54321" %}
+          <input type="radio" name="rating" id="star{{ i }}" value="{{ i }}"
+                 {% if form.rating.value == i %}checked{% endif %}>
+          <label for="star{{ i }}" title="{{ i }} star{{ i|pluralize }}">★</label>
+          {% endfor %}
+        </div>
+        {% if form.rating.errors %}
+          <span class="field-error">{{ form.rating.errors.0 }}</span>
+        {% endif %}
+      </div>
+
+      <!-- Comment -->
+      <div class="field-group">
+        <label>Your Review <span style="color:red">*</span></label>
+        {{ form.comment }}
+        {% if form.comment.errors %}
+          <span class="field-error">{{ form.comment.errors.0 }}</span>
+        {% endif %}
+      </div>
+
+      <div class="form-actions">
+        <a href="javascript:history.back()" class="btn-outline">Cancel</a>
+        <button type="submit" class="btn-primary">Submit Review</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<style>
+/* Star rating input CSS */
+.star-rating-input {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 6px;
+}
+.star-rating-input input[type="radio"] { display: none; }
+.star-rating-input label {
+  font-size: 2rem;
+  color: #ccc;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.star-rating-input label:hover,
+.star-rating-input label:hover ~ label,
+.star-rating-input input:checked ~ label {
+  color: #f59e0b;
+}
+</style>
+{% endblock %}

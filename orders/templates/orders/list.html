@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}My Orders — ToyShop{% endblock %}
+
+{% block content %}
+<div class="orders-page">
+  <h1>My Orders</h1>
+
+  {% if orders %}
+  <div class="orders-list">
+    {% for order in orders %}
+    <div class="order-row">
+      <div class="order-row-info">
+        <div>
+          <strong>Order #{{ order.id }}</strong>
+          <span class="order-date">{{ order.created_at|date:"d M Y" }}</span>
+        </div>
+        <div class="order-items-preview">
+          {% for item in order.items.all|slice:":2" %}
+            {{ item.product_name }}{% if not forloop.last %}, {% endif %}
+          {% endfor %}
+          {% if order.items.count > 2 %}+ {{ order.items.count|add:"-2" }} more{% endif %}
+        </div>
+      </div>
+      <div class="order-row-meta">
+        <span class="status-badge status-{{ order.status }}">{{ order.get_status_display }}</span>
+        <strong>₹{{ order.total_price }}</strong>
+        <a href="{% url 'orders:detail' order.id %}" class="btn-small">View</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state large">
+    <span>📦</span>
+    <h3>No orders yet</h3>
+    <p><a href="{% url 'products:list' %}" class="btn-primary">Start Shopping</a></p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

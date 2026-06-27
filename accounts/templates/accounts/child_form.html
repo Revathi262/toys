@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}{{ action }} Child Profile — ToyShop{% endblock %}
+
+{% block content %}
+<div class="form-page">
+  <div class="form-card">
+    <h1>{{ action }} Child Profile</h1>
+    <p class="form-subtitle">We use this to show age-appropriate toy recommendations.</p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="field-group">
+        <label>Child's Name</label>
+        {{ form.name }}
+        {% if form.name.errors %}<span class="field-error">{{ form.name.errors.0 }}</span>{% endif %}
+      </div>
+      <div class="form-row two-col">
+        <div class="field-group">
+          <label>Date of Birth</label>
+          {{ form.date_of_birth }}
+          {% if form.date_of_birth.errors %}<span class="field-error">{{ form.date_of_birth.errors.0 }}</span>{% endif %}
+        </div>
+        <div class="field-group">
+          <label>Gender</label>
+          {{ form.gender }}
+        </div>
+      </div>
+      <div class="form-actions">
+        <a href="{% url 'accounts:dashboard' %}" class="btn-outline">Cancel</a>
+        <button type="submit" class="btn-primary">Save Profile</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,359 @@
+{% comment %}
+  spin_win_modal.html
+  Include this in base.html just before </body>:
+      {% include 'products/spin_win_modal.html' %}
+  
+  First-visit detection uses localStorage (JS).
+  On win, a coupon code is shown — save it in your Coupon model as needed.
+{% endcomment %}
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700&display=swap');
+
+  #spinOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(30,20,10,0.72);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+}
+#spinOverlay.show { 
+    display: flex !important; 
+}
+
+  .spin-modal {
+    background: #fff;
+    border-radius: 24px;
+    padding: 2rem 1.5rem 1.5rem;
+    max-width: 400px;
+    width: 92vw;
+    text-align: center;
+    position: relative;
+    animation: modalPop 0.45s cubic-bezier(.23,1.4,.67,.9);
+    font-family: 'Nunito', sans-serif;
+  }
+  @keyframes modalPop {
+    from { opacity:0; transform: scale(0.7) translateY(30px); }
+    to   { opacity:1; transform: scale(1) translateY(0); }
+  }
+
+  .spin-close {
+    position: absolute;
+    top: 12px; right: 14px;
+    background: #F1EFE8;
+    border: none;
+    border-radius: 50%;
+    width: 30px; height: 30px;
+    font-size: 1rem;
+    cursor: pointer;
+    color: #5F5E5A;
+    line-height: 30px;
+    font-weight: 700;
+  }
+  .spin-close:hover { background: #D3D1C7; }
+
+  .spin-header h2 {
+    font-family: 'Baloo 2', cursive;
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: #d85a30;
+    margin: 0 0 4px;
+  }
+  .spin-header p { font-size: 0.85rem; color: #888780; margin: 0 0 1.2rem; }
+
+  /* Wheel */
+  .wheel-wrap {
+    position: relative;
+    display: inline-block;
+    margin-bottom: 1rem;
+  }
+  .wheel-pointer {
+    position: absolute;
+    top: -14px; left: 50%;
+    transform: translateX(-50%);
+    font-size: 1.8rem;
+    z-index: 2;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+  }
+  #spinCanvas {
+    border-radius: 50%;
+    box-shadow: 0 8px 32px rgba(216,90,48,0.25);
+    display: block;
+  }
+
+  .btn-spin {
+    display: inline-block;
+    padding: 0.8rem 2.5rem;
+    background: #d85a30;
+    color: #fff;
+    border: none;
+    border-radius: 99px;
+    font-family: 'Baloo 2', cursive;
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    margin-bottom: 0.75rem;
+    letter-spacing: 0.5px;
+  }
+  .btn-spin:hover { background: #993C1D; }
+  .btn-spin:active { transform: scale(0.97); }
+  .btn-spin:disabled { background: #B4B2A9; cursor: not-allowed; }
+
+  .spin-note { font-size: 0.75rem; color: #B4B2A9; }
+
+  /* Result */
+  .spin-result {
+    display: none;
+    animation: fadeUp 0.4s ease;
+    margin-top: 0.5rem;
+  }
+  .spin-result.show { display: block; }
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(12px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+  .result-emoji { font-size: 2.5rem; }
+  .result-title {
+    font-family: 'Baloo 2', cursive;
+    font-size: 1.3rem;
+    color: #d85a30;
+    font-weight: 800;
+    margin: 6px 0 4px;
+  }
+  .result-msg { font-size: 0.88rem; color: #5F5E5A; margin-bottom: 10px; }
+  .coupon-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #FAECE7;
+    border: 2px dashed #F0997B;
+    border-radius: 10px;
+    padding: 0.6rem 1rem;
+    margin: 0.5rem auto;
+    max-width: 220px;
+  }
+  .coupon-code {
+    font-family: 'Baloo 2', cursive;
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: #993C1D;
+    letter-spacing: 2px;
+  }
+  .btn-copy {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1rem;
+    color: #d85a30;
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: background 0.15s;
+  }
+  .btn-copy:hover { background: #F5C4B3; }
+  .copy-toast {
+    font-size: 0.75rem;
+    color: #0F6E56;
+    font-weight: 700;
+    height: 16px;
+    margin-bottom: 6px;
+  }
+  .btn-shop-now {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 0.6rem 1.6rem;
+    background: #1D9E75;
+    color: #fff;
+    border-radius: 99px;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    text-decoration: none;
+    transition: background 0.2s;
+  }
+  .btn-shop-now:hover { background: #0F6E56; color: #fff; }
+
+  .no-win-msg { font-size: 0.88rem; color: #5F5E5A; margin-top: 6px; }
+</style>
+
+<div id="spinOverlay">        ← outer overlay
+  <div class="spin-modal">   ← modal box
+    <button class="spin-close" id="spinClose">✕</button>  ← FIRST CHILD ✅
+
+    <div class="spin-header">
+      <h2>🎡 Spin & Win!</h2>
+      <p>Your lucky spin — win a discount today!</p>
+    </div>
+
+    <div class="wheel-wrap">
+      <div class="wheel-pointer">▼</div>
+      <canvas id="spinCanvas" width="260" height="260"></canvas>
+    </div>
+
+    <br>
+    <button class="btn-spin" id="btnSpin">SPIN NOW 🎰</button>
+    <div class="spin-note">One spin per visit • Offer valid today only</div>
+
+    <div class="spin-result" id="spinResult">
+      <div class="result-emoji" id="resultEmoji"></div>
+      <div class="result-title" id="resultTitle"></div>
+      <div class="result-msg" id="resultMsg"></div>
+      <div id="couponArea"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const STORAGE_KEY = 'toyshop_spin_done';
+
+  // Show only on first visit (once per day)
+  const lastSpin = localStorage.getItem(STORAGE_KEY);
+  const today = new Date().toDateString();
+  if (lastSpin === today) return;
+
+  // Delay 3s before showing
+  setTimeout(() => {
+    document.getElementById('spinOverlay').classList.add('show');
+    drawWheel(0);
+  }, 3000);
+
+  const SEGMENTS = [
+    { label: '10% OFF',  color: '#d85a30', coupon: 'TOY10',   win: true  },
+    { label: 'Try Again',color: '#B4B2A9', coupon: null,       win: false },
+    { label: '₹50 OFF',  color: '#1D9E75', coupon: 'FLAT50',  win: true  },
+    { label: 'Try Again',color: '#888780', coupon: null,       win: false },
+    { label: '15% OFF',  color: '#993C1D', coupon: 'TOY15',   win: true  },
+    { label: 'Free Ship',color: '#0F6E56', coupon: 'FREESHIP', win: true  },
+    { label: 'Try Again',color: '#B4B2A9', coupon: null,       win: false },
+    { label: '5% OFF',   color: '#F0997B', coupon: 'TOY5',    win: true  },
+  ];
+
+  const N = SEGMENTS.length;
+  const ARC = (2 * Math.PI) / N;
+  const canvas = document.getElementById('spinCanvas');
+  const ctx = canvas.getContext('2d');
+  const cx = canvas.width / 2, cy = canvas.height / 2, r = cx - 8;
+
+  function drawWheel(rotation) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    SEGMENTS.forEach((seg, i) => {
+      const start = rotation + i * ARC;
+      const end = start + ARC;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, r, start, end);
+      ctx.closePath();
+      ctx.fillStyle = seg.color;
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(start + ARC / 2);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 13px Nunito, sans-serif';
+      ctx.fillText(seg.label, r - 10, 5);
+      ctx.restore();
+    });
+    // Center circle
+    ctx.beginPath();
+    ctx.arc(cx, cy, 18, 0, 2 * Math.PI);
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+    ctx.strokeStyle = '#F0997B';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#d85a30';
+    ctx.font = 'bold 10px Nunito';
+    ctx.textAlign = 'center';
+    ctx.fillText('🎯', cx, cy + 4);
+  }
+
+  let spinning = false;
+  let currentRotation = 0;
+
+  document.getElementById('btnSpin').addEventListener('click', () => {
+    if (spinning) return;
+    spinning = true;
+    document.getElementById('btnSpin').disabled = true;
+    document.getElementById('spinResult').classList.remove('show');
+
+    // Weighted random — more wins
+    const winIdxs = SEGMENTS.map((s,i) => s.win ? i : -1).filter(i => i >= 0);
+    const loseIdxs = SEGMENTS.map((s,i) => !s.win ? i : -1).filter(i => i >= 0);
+    const pool = [...winIdxs, ...winIdxs, ...loseIdxs]; // 2:1 win ratio
+    const pickedIdx = pool[Math.floor(Math.random() * pool.length)];
+
+    const spins = 5 + Math.random() * 3;
+    const targetAngle = (2 * Math.PI * spins) - (pickedIdx * ARC) - (ARC / 2) - (Math.PI / 2);
+    const totalAngle = currentRotation + targetAngle;
+    const duration = 4000;
+    const start = performance.now();
+
+    function easeOut(t) { return 1 - Math.pow(1 - t, 4); }
+
+    function animate(now) {
+      const elapsed = now - start;
+      const progress = Math.min(elapsed / duration, 1);
+      const rot = currentRotation + (totalAngle - currentRotation) * easeOut(progress);
+      drawWheel(rot);
+      if (progress < 1) {
+        requestAnimationFrame(animate);
+      } else {
+        currentRotation = totalAngle % (2 * Math.PI);
+        spinning = false;
+        showResult(SEGMENTS[pickedIdx]);
+        localStorage.setItem(STORAGE_KEY, today);
+      }
+    }
+    requestAnimationFrame(animate);
+  });
+
+  function showResult(seg) {
+    const resultEl = document.getElementById('spinResult');
+    document.getElementById('resultEmoji').textContent = seg.win ? '🎉' : '😢';
+    document.getElementById('resultTitle').textContent = seg.win ? `You won ${seg.label}!` : 'Better luck next time!';
+    document.getElementById('resultMsg').textContent = seg.win
+      ? 'Use this code at checkout:'
+      : 'No discount this time — but great deals await!';
+
+    const couponArea = document.getElementById('couponArea');
+    if (seg.win && seg.coupon) {
+      couponArea.innerHTML = `
+        <div class="coupon-box">
+          <span class="coupon-code" id="couponCode">${seg.coupon}</span>
+          <button class="btn-copy" id="btnCopy" title="Copy code">📋</button>
+        </div>
+        <div class="copy-toast" id="copyToast"></div>
+        <a href="/products/" class="btn-shop-now">Shop Now →</a>`;
+      document.getElementById('btnCopy').addEventListener('click', () => {
+        navigator.clipboard.writeText(seg.coupon).then(() => {
+          document.getElementById('copyToast').textContent = '✓ Copied!';
+          setTimeout(() => document.getElementById('copyToast').textContent = '', 2000);
+        });
+      });
+    } else {
+      couponArea.innerHTML = `<p class="no-win-msg">Come back tomorrow for another spin!</p>
+        <a href="/products/" class="btn-shop-now">Browse Toys →</a>`;
+    }
+    resultEl.classList.add('show');
+setTimeout(() => { document.getElementById('spinOverlay').style.display = 'none'; }, 4000);
+  }
+
+document.getElementById('spinClose').addEventListener('click', () => {
+    const overlay = document.getElementById('spinOverlay');
+    overlay.style.display = 'none';
+    overlay.classList.remove('show');
+    localStorage.setItem(STORAGE_KEY, today);
+});
+
+  drawWheel(0);
+})();
+</script>

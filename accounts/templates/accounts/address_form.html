@@ -1,0 +1,257 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if form.instance.pk %}Edit Address{% else %}Add New Address{% endif %} — ToyShop{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:680px; margin:40px auto; padding:0 16px 60px;">
+
+  <!-- Breadcrumb -->
+  <nav style="font-size:13px; color:#888; margin-bottom:24px;">
+    <a href="{% url 'home' %}" style="color:#888; text-decoration:none;">Home</a> &rsaquo;
+    <a href="{% url 'accounts:dashboard' %}" style="color:#888; text-decoration:none;">My Account</a> &rsaquo;
+    <a href="{% url 'accounts:address_list' %}" style="color:#888; text-decoration:none;">Addresses</a> &rsaquo;
+    <span style="color:#f97316;">{% if form.instance.pk %}Edit Address{% else %}Add Address{% endif %}</span>
+  </nav>
+
+  <!-- Card -->
+  <div style="background:#fff; border-radius:16px; box-shadow:0 4px 24px rgba(0,0,0,.08); overflow:hidden;">
+
+    <!-- Header -->
+    <div style="background:linear-gradient(135deg,#f97316,#fb923c); padding:24px 32px;">
+      <h1 style="margin:0; font-size:22px; font-weight:800; color:#fff; font-family:'Nunito',sans-serif;">
+        {% if form.instance.pk %}✏️ Edit Address{% else %}➕ Add New Address{% endif %}
+      </h1>
+      <p style="margin:6px 0 0; color:rgba(255,255,255,.85); font-size:14px;">
+        {% if form.instance.pk %}Update your saved delivery address{% else %}Save a new delivery address{% endif %}
+      </p>
+    </div>
+
+    <!-- Form -->
+    <div style="padding:32px;">
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        <!-- Non-field errors -->
+        {% if form.non_field_errors %}
+          <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:12px 16px; margin-bottom:20px; color:#dc2626; font-size:14px;">
+            {{ form.non_field_errors }}
+          </div>
+        {% endif %}
+
+        <!-- Full Name -->
+        <div class="form-group" style="margin-bottom:20px;">
+          <label style="display:block; font-weight:700; font-size:14px; margin-bottom:6px; color:#374151;">
+            Full Name <span style="color:#f97316;">*</span>
+          </label>
+          <input type="text" name="{{ form.full_name.html_name }}"
+                 value="{{ form.full_name.value|default:'' }}"
+                 placeholder="Enter recipient's full name"
+                 style="width:100%; padding:11px 14px; border:1.5px solid {% if form.full_name.errors %}#f87171{% else %}#d1d5db{% endif %}; border-radius:10px; font-size:15px; font-family:'Nunito',sans-serif; box-sizing:border-box; transition:border .2s;"
+                 onfocus="this.style.borderColor='#f97316'; this.style.outline='none';"
+                 onblur="this.style.borderColor='#d1d5db';">
+          {% if form.full_name.errors %}
+            <p style="color:#ef4444; font-size:12px; margin:4px 0 0;">{{ form.full_name.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <!-- Phone -->
+        <div class="form-group" style="margin-bottom:20px;">
+          <label style="display:block; font-weight:700; font-size:14px; margin-bottom:6px; color:#374151;">
+            Phone Number <span style="color:#f97316;">*</span>
+          </label>
+          <input type="tel" name="{{ form.phone.html_name }}"
+                 value="{{ form.phone.value|default:'' }}"
+                 placeholder="10-digit mobile number"
+                 maxlength="10"
+                 style="width:100%; padding:11px 14px; border:1.5px solid {% if form.phone.errors %}#f87171{% else %}#d1d5db{% endif %}; border-radius:10px; font-size:15px; font-family:'Nunito',sans-serif; box-sizing:border-box; transition:border .2s;"
+                 onfocus="this.style.borderColor='#f97316'; this.style.outline='none';"
+                 onblur="this.style.borderColor='#d1d5db';">
+          {% if form.phone.errors %}
+            <p style="color:#ef4444; font-size:12px; margin:4px 0 0;">{{ form.phone.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <!-- Address Line 1 -->
+        <div class="form-group" style="margin-bottom:20px;">
+          <label style="display:block; font-weight:700; font-size:14px; margin-bottom:6px; color:#374151;">
+            Address Line 1 <span style="color:#f97316;">*</span>
+          </label>
+          <input type="text" name="{{ form.address_line1.html_name }}"
+                 value="{{ form.address_line1.value|default:'' }}"
+                 placeholder="House no., Building, Street name"
+                 style="width:100%; padding:11px 14px; border:1.5px solid {% if form.address_line1.errors %}#f87171{% else %}#d1d5db{% endif %}; border-radius:10px; font-size:15px; font-family:'Nunito',sans-serif; box-sizing:border-box; transition:border .2s;"
+                 onfocus="this.style.borderColor='#f97316'; this.style.outline='none';"
+                 onblur="this.style.borderColor='#d1d5db';">
+          {% if form.address_line1.errors %}
+            <p style="color:#ef4444; font-size:12px; margin:4px 0 0;">{{ form.address_line1.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <!-- Address Line 2 -->
+        <div class="form-group" style="margin-bottom:20px;">
+          <label style="display:block; font-weight:700; font-size:14px; margin-bottom:6px; color:#374151;">
+            Address Line 2 <span style="color:#888; font-weight:500;">(Optional)</span>
+          </label>
+          <input type="text" name="{{ form.address_line2.html_name }}"
+                 value="{{ form.address_line2.value|default:'' }}"
+                 placeholder="Apartment, Floor, Landmark"
+                 style="width:100%; padding:11px 14px; border:1.5px solid #d1d5db; border-radius:10px; font-size:15px; font-family:'Nunito',sans-serif; box-sizing:border-box; transition:border .2s;"
+                 onfocus="this.style.borderColor='#f97316'; this.style.outline='none';"
+                 onblur="this.style.borderColor='#d1d5db';">
+        </div>
+
+        <!-- City + State (2-col) -->
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px;">
+          <div>
+            <label style="display:block; font-weight:700; font-size:14px; margin-bottom:6px; color:#374151;">
+              City <span style="color:#f97316;">*</span>
+            </label>
+            <input type="text" name="{{ form.city.html_name }}"
+                   value="{{ form.city.value|default:'' }}"
+                   placeholder="City"
+                   style="width:100%; padding:11px 14px; border:1.5px solid {% if form.city.errors %}#f87171{% else %}#d1d5db{% endif %}; border-radius:10px; font-size:15px; font-family:'Nunito',sans-serif; box-sizing:border-box; transition:border .2s;"
+                   onfocus="this.style.borderColor='#f97316'; this.style.outline='none';"
+                   onblur="this.style.borderColor='#d1d5db';">
+            {% if form.city.errors %}
+              <p style="color:#ef4444; font-size:12px; margin:4px 0 0;">{{ form.city.errors.0 }}</p>
+            {% endif %}
+          </div>
+          <div>
+            <label style="display:block; font-weight:700; font-size:14px; margin-bottom:6px; color:#374151;">
+              State <span style="color:#f97316;">*</span>
+            </label>
+            <input type="text" name="{{ form.state.html_name }}"
+                   value="{{ form.state.value|default:'' }}"
+                   placeholder="State"
+                   style="width:100%; padding:11px 14px; border:1.5px solid {% if form.state.errors %}#f87171{% else %}#d1d5db{% endif %}; border-radius:10px; font-size:15px; font-family:'Nunito',sans-serif; box-sizing:border-box; transition:border .2s;"
+                   onfocus="this.style.borderColor='#f97316'; this.style.outline='none';"
+                   onblur="this.style.borderColor='#d1d5db';">
+            {% if form.state.errors %}
+              <p style="color:#ef4444; font-size:12px; margin:4px 0 0;">{{ form.state.errors.0 }}</p>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Pincode + Country (2-col) -->
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px;">
+          <div>
+            <label style="display:block; font-weight:700; font-size:14px; margin-bottom:6px; color:#374151;">
+              Pincode <span style="color:#f97316;">*</span>
+            </label>
+            <input type="text" name="{{ form.pincode.html_name }}"
+                   value="{{ form.pincode.value|default:'' }}"
+                   placeholder="6-digit pincode"
+                   maxlength="6"
+                   style="width:100%; padding:11px 14px; border:1.5px solid {% if form.pincode.errors %}#f87171{% else %}#d1d5db{% endif %}; border-radius:10px; font-size:15px; font-family:'Nunito',sans-serif; box-sizing:border-box; transition:border .2s;"
+                   onfocus="this.style.borderColor='#f97316'; this.style.outline='none';"
+                   onblur="this.style.borderColor='#d1d5db';">
+            {% if form.pincode.errors %}
+              <p style="color:#ef4444; font-size:12px; margin:4px 0 0;">{{ form.pincode.errors.0 }}</p>
+            {% endif %}
+          </div>
+          <div>
+            <label style="display:block; font-weight:700; font-size:14px; margin-bottom:6px; color:#374151;">
+              Country
+            </label>
+            <input type="text" name="{{ form.country.html_name }}"
+                   value="{{ form.country.value|default:'India' }}"
+                   placeholder="Country"
+                   style="width:100%; padding:11px 14px; border:1.5px solid #d1d5db; border-radius:10px; font-size:15px; font-family:'Nunito',sans-serif; box-sizing:border-box; transition:border .2s; background:#f9fafb;"
+                   onfocus="this.style.borderColor='#f97316'; this.style.outline='none';"
+                   onblur="this.style.borderColor='#d1d5db';">
+          </div>
+        </div>
+
+        <!-- Address Type -->
+        {% if form.address_type %}
+        <div class="form-group" style="margin-bottom:20px;">
+          <label style="display:block; font-weight:700; font-size:14px; margin-bottom:10px; color:#374151;">
+            Address Type
+          </label>
+          <div style="display:flex; gap:12px; flex-wrap:wrap;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:10px 18px; border:1.5px solid #d1d5db; border-radius:10px; font-size:14px; font-weight:600; transition:all .2s;">
+              <input type="radio" name="{{ form.address_type.html_name }}" value="home"
+                     {% if form.address_type.value == 'home' %}checked{% endif %}
+                     style="accent-color:#f97316;">
+              🏠 Home
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:10px 18px; border:1.5px solid #d1d5db; border-radius:10px; font-size:14px; font-weight:600; transition:all .2s;">
+              <input type="radio" name="{{ form.address_type.html_name }}" value="work"
+                     {% if form.address_type.value == 'work' %}checked{% endif %}
+                     style="accent-color:#f97316;">
+              🏢 Work
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:10px 18px; border:1.5px solid #d1d5db; border-radius:10px; font-size:14px; font-weight:600; transition:all .2s;">
+              <input type="radio" name="{{ form.address_type.html_name }}" value="other"
+                     {% if form.address_type.value == 'other' %}checked{% endif %}
+                     style="accent-color:#f97316;">
+              📍 Other
+            </label>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Default Address Checkbox -->
+        {% if form.is_default %}
+        <div style="margin-bottom:28px;">
+          <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-size:14px; font-weight:600; color:#374151;">
+            <input type="checkbox" name="{{ form.is_default.html_name }}"
+                   {% if form.is_default.value %}checked{% endif %}
+                   style="width:18px; height:18px; accent-color:#f97316; cursor:pointer;">
+            Set as default delivery address
+          </label>
+        </div>
+        {% endif %}
+
+        <!-- Buttons -->
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <button type="submit"
+                  style="flex:1; min-width:160px; padding:13px 24px; background:linear-gradient(135deg,#f97316,#fb923c); color:#fff; border:none; border-radius:12px; font-size:16px; font-weight:800; font-family:'Nunito',sans-serif; cursor:pointer; transition:transform .15s, box-shadow .15s; box-shadow:0 4px 14px rgba(249,115,22,.35);"
+                  onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(249,115,22,.45)';"
+                  onmouseout="this.style.transform='none'; this.style.boxShadow='0 4px 14px rgba(249,115,22,.35)';">
+            {% if form.instance.pk %}💾 Save Changes{% else %}➕ Add Address{% endif %}
+          </button>
+          <a href="{% url 'accounts:address_list' %}"
+             style="flex:1; min-width:160px; padding:13px 24px; background:#f3f4f6; color:#374151; border-radius:12px; font-size:16px; font-weight:700; font-family:'Nunito',sans-serif; text-decoration:none; text-align:center; transition:background .2s;"
+             onmouseover="this.style.background='#e5e7eb';"
+             onmouseout="this.style.background='#f3f4f6';">
+            Cancel
+          </a>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+</div>
+
+<!-- Dark mode overrides for this page -->
+<style>
+body.dark-mode .form-group input,
+body.dark-mode input[type="text"],
+body.dark-mode input[type="tel"] {
+  background: #1e1e3a !important;
+  color: #e2e8f0 !important;
+  border-color: #3a3a5c !important;
+}
+body.dark-mode input::placeholder {
+  color: #6b7280 !important;
+}
+body.dark-mode label {
+  color: #cbd5e0 !important;
+}
+body.dark-mode div[style*="background:#fff"] {
+  background: #12122a !important;
+}
+body.dark-mode a[style*="background:#f3f4f6"] {
+  background: #1e1e3a !important;
+  color: #cbd5e0 !important;
+}
+@media (max-width: 500px) {
+  div[style*="grid-template-columns:1fr 1fr"] {
+    grid-template-columns: 1fr !important;
+  }
+}
+</style>
+{% endblock %}

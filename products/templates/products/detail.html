@@ -1,0 +1,856 @@
+{% extends 'base.html' %}
+{% block title %}{{ product.name }} — ToyShop{% endblock %}
+
+{% block content %}
+<div class="product-detail-page">
+
+  <!-- Breadcrumb -->
+  <nav class="breadcrumb">
+    <a href="{% url 'products:list' %}">All Toys</a> ›
+    {% if product.category %}
+      <a href="{% url 'products:category' product.category.slug %}">{{ product.category.name }}</a> ›
+    {% endif %}
+    <span>{{ product.name }}</span>
+  </nav>
+
+  <div class="detail-layout">
+
+<div class="gallery">
+ 
+  <!-- Main Image Viewer -->
+  <div class="gallery-main" id="mainImgWrapper">
+ 
+    <!-- Zoom Lens (desktop hover zoom) -->
+    <div class="zoom-lens" id="zoomLens"></div>
+ 
+    {% with primary=product.images.first %}
+      {% if primary %}
+        <img src="{{ primary.image.url }}"
+             alt="{{ product.name }}"
+             id="mainImage"
+             class="main-product-img"
+             draggable="false">
+      {% else %}
+        <div class="img-placeholder-lg">🧸</div>
+      {% endif %}
+    {% endwith %}
+ 
+    {% if product.discount %}
+      <span class="discount-badge-lg">-{{ product.discount }}% OFF</span>
+    {% endif %}
+ 
+    <!-- Controls -->
+    <div class="img-controls">
+      <button class="img-ctrl-btn" onclick="zoomIn()" title="Zoom In">＋</button>
+      <button class="img-ctrl-btn" onclick="zoomOut()" title="Zoom Out">－</button>
+      <button class="img-ctrl-btn" onclick="resetZoom()" title="Reset">⟳</button>
+      <button class="img-ctrl-btn" onclick="openFullscreen()" title="Fullscreen">⛶</button>
+    </div>
+ 
+    <!-- 360 View Button -->
+    {% if product.images.count >= 4 %}
+    <button class="rotate-btn" id="rotateBtn" onclick="toggle360()">
+      🔄 360° View
+    </button>
+    {% endif %}
+ 
+    <!-- Zoom Preview Box (desktop) -->
+    <div class="zoom-preview" id="zoomPreview"></div>
+  </div>
+ 
+  <!-- Thumbnails -->
+  {% if product.images.count > 1 %}
+  <div class="gallery-thumbs" id="galleryThumbs">
+    {% for img in images %}
+    <div class="thumb-wrapper {% if forloop.first %}active{% endif %}"
+         onclick="switchImage('{{ img.image.url }}', this)"
+         data-index="{{ forloop.counter0 }}">
+      <img src="{{ img.image.url }}" alt="{{ img.alt_text|default:product.name }}"
+           loading="lazy">
+      <!-- Angle label -->
+      {% if forloop.first %}<span class="angle-tag">Front</span>
+      {% elif forloop.counter == 2 %}<span class="angle-tag">Side</span>
+      {% elif forloop.counter == 3 %}<span class="angle-tag">Back</span>
+      {% elif forloop.counter == 4 %}<span class="angle-tag">Top</span>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+ 
+</div>
+ 
+<!-- Fullscreen Modal -->
+<div id="fullscreenModal" class="fs-modal" onclick="closeFullscreen()">
+  <button class="fs-close" onclick="closeFullscreen()">✕</button>
+  <button class="fs-nav fs-prev" onclick="event.stopPropagation();navImage(-1)">‹</button>
+  <img id="fsImage" src="" alt="" onclick="event.stopPropagation()">
+  <button class="fs-nav fs-next" onclick="event.stopPropagation();navImage(1)">›</button>
+  <p class="fs-hint">Pinch to zoom • Swipe to navigate</p>
+</div>
+
+    <!-- Product Info -->
+    <div class="detail-info">
+      {% if product.brand %}<p class="brand-tag">{{ product.brand.name }}</p>{% endif %}
+      <h1>{{ product.name }}</h1>
+
+      <div class="rating-row">
+        {% with avg=product.average_rating %}
+          {% for i in "12345" %}
+            <span class="star {% if forloop.counter <= avg %}filled{% endif %}">★</span>
+          {% endfor %}
+          <span class="rating-val">{{ avg }}</span>
+          <span class="rating-count">({{ reviews.count }} reviews)</span>
+        {% endwith %}
+      </div>
+
+      <div class="price-block">
+        {% if product.discount %}
+          <span class="price-big">₹{{ product.discounted_price }}</span>
+          <span class="price-strike">₹{{ product.price }}</span>
+          <span class="save-tag">Save {{ product.discount }}%</span>
+        {% else %}
+          <span class="price-big">₹{{ product.price }}</span>
+        {% endif %}
+      </div>
+
+      <!-- Variants -->
+      {% if variants %}
+      <div class="variants-block">
+        {% regroup variants by name as variant_groups %}
+        {% for group in variant_groups %}
+        <div class="variant-group">
+          <label class="variant-label">{{ group.grouper }}:</label>
+          <div class="variant-options">
+            {% for v in group.list %}
+              <button class="variant-btn" onclick="selectVariant(this, {{ v.price_adjustment }})">{{ v.value }}</button>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <!-- Add to Cart -->
+      <form method="post" action="{% url 'cart:add' product.id %}" class="atc-form">
+        {% csrf_token %}
+        <div class="qty-row">
+          <label>Qty:</label>
+          <div class="qty-control">
+            <button type="button" onclick="changeQty(-1)">−</button>
+            <input type="number" name="quantity" value="1" min="1" max="{{ product.stock }}" id="qtyInput">
+            <button type="button" onclick="changeQty(1)">+</button>
+          </div>
+          <span class="stock-info">
+            {% if product.is_in_stock %}{{ product.stock }} in stock{% else %}Out of stock{% endif %}
+          </span>
+        </div>
+        <div class="atc-buttons">
+          <button type="submit" class="btn-primary btn-lg" {% if not product.is_in_stock %}disabled{% endif %}>
+            🛒 Add to Cart
+          </button>
+
+          {% if user.is_authenticated %}
+          <form method="post" action="{% url 'wishlist:toggle' product.id %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-outline btn-lg {% if in_wishlist %}wishlisted{% endif %}">
+              {% if in_wishlist %}♥ Wishlisted{% else %}♡ Wishlist{% endif %}
+            </button>
+          </form>
+          {% endif %}
+
+          <a href="{% url 'products:unbox' product.slug %}" class="btn-outline btn-lg">
+            🎁 Virtual Unboxing
+          </a>
+
+        </div>  ← atc-buttons div close
+      </form>   ← atc-form close
+        
+
+       
+
+      
+
+      <!-- Age & Safety -->
+      <div class="safety-box">
+        <div class="safety-item">🎂 <strong>Age:</strong> {{ product.get_age_range_display }}</div>
+        {% if product.material %}
+          <div class="safety-item">🧱 <strong>Material:</strong> {{ product.material }}</div>
+        {% endif %}
+        {% if product.safety_info %}
+          <div class="safety-item">🛡️ <strong>Safety:</strong> {{ product.safety_info }}</div>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+
+  <!-- VIDEO SECTION -->
+  {% if videos %}
+  <section class="detail-section video-section">
+    <h2>🎬 Product Videos</h2>
+    <div class="video-grid">
+      {% for video in videos %}
+      <div class="video-card {% if video.is_primary %}primary{% endif %}">
+
+        <div class="video-wrapper">
+          <video controls preload="metadata"
+            {% if video.thumbnail %}poster="{{ video.thumbnail.url }}"{% endif %}
+            class="product-video">
+            <source src="{{ video.video_file.url }}" type="video/mp4">
+            Your browser does not support video.
+          </video>
+        </div>
+
+        {% if video.title %}
+          <p class="video-title">{{ video.title }}</p>
+        {% endif %}
+
+        <!-- ✅ WhatsApp Share Button -->
+        <div class="video-share-row">
+          <button
+            class="wa-share-btn"
+            onclick="shareOnWhatsApp('{{ product.name|escapejs }}', '{% if product.discount %}{{ product.discounted_price }}{% else %}{{ product.price }}{% endif %}', '{{ request.build_absolute_uri }}')"
+            aria-label="Share this toy on WhatsApp">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
+              <path d="M12 0C5.373 0 0 5.373 0 12c0 2.123.554 4.118 1.528 5.855L.057 23.982l6.305-1.654A11.954 11.954 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.894a9.875 9.875 0 01-5.031-1.378l-.36-.214-3.742.981.999-3.648-.235-.374A9.861 9.861 0 012.106 12C2.106 6.58 6.58 2.106 12 2.106S21.894 6.58 21.894 12 17.42 21.894 12 21.894z"/>
+            </svg>
+            Share on WhatsApp
+          </button>
+
+          <button
+            class="copy-link-btn"
+            onclick="copyProductLink(this, '{{ request.build_absolute_uri }}')"
+            aria-label="Copy product link">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            Copy link
+          </button>
+        </div>
+
+        {% if request.user.is_staff %}
+        <form method="post" action="{% url 'products:delete_video' video.id %}" class="staff-delete-form">
+          {% csrf_token %}
+          <button type="submit" class="btn-small danger"
+                  onclick="return confirm('Delete this video?')">🗑 Delete</button>
+        </form>
+        {% endif %}
+
+      </div>
+      {% endfor %}
+    </div>
+
+    {% if request.user.is_staff %}
+    <div style="margin-top:1rem;">
+      <a href="{% url 'products:upload_video' product.id %}" class="btn-outline">
+        + Upload New Video
+      </a>
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <!-- Description -->
+  <section class="detail-section">
+    <h2>About this toy</h2>
+    <p>{{ product.description }}</p>
+  </section>
+
+  <!-- Reviews -->
+  <section class="detail-section">
+    <h2>Customer Reviews ({{ reviews.count }})</h2>
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'reviews:add' product.id %}" class="review-form">
+      {% csrf_token %}
+      <div class="star-input">
+        <label>Your Rating:</label>
+        {% for i in "54321" %}
+          <input type="radio" name="rating" id="star{{ i }}" value="{{ i }}">
+          <label for="star{{ i }}">★</label>
+        {% endfor %}
+      </div>
+      <textarea name="comment" rows="3" placeholder="Share your experience..."></textarea>
+      <button type="submit" class="btn-primary">Submit Review</button>
+    </form>
+    {% endif %}
+
+    <div class="reviews-list">
+      {% for review in reviews %}
+      <div class="review-card">
+        <div class="review-header">
+          <strong>{{ review.user.first_name }} {{ review.user.last_name|first }}.</strong>
+          <div class="review-stars">
+            {% for i in "12345" %}
+              <span class="star {% if forloop.counter <= review.rating %}filled{% endif %}">★</span>
+            {% endfor %}
+          </div>
+          <span class="review-date">{{ review.created_at|date:"d M Y" }}</span>
+        </div>
+        <p>{{ review.comment }}</p>
+      </div>
+      {% empty %}
+        <p class="no-reviews">No reviews yet. Be the first to review this toy!</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Related Products -->
+  {% if related %}
+  <section class="detail-section">
+    <h2>You may also like</h2>
+    <div class="product-grid four-col">
+      {% for product in related %}
+        {% include 'products/partials/product_card.html' %}
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+</div>
+
+<style>
+/* ── Video section ── */
+.video-section { margin-bottom: 2.5rem; }
+.video-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+  gap: 1.25rem;
+  margin-top: 1rem;
+}
+.video-card {
+  background: #f9fafb;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 14px;
+  overflow: hidden;
+  transition: box-shadow .2s;
+  padding-bottom: 10px;
+}
+.video-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.1); }
+.video-card.primary { border-color: #f97316; }
+.video-wrapper {
+  position: relative;
+  aspect-ratio: 16/9;
+  background: #1a1a2e;
+  min-height: 240px;
+}
+.product-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.video-title { padding: 8px 14px 4px; font-size: 13px; font-weight: 600; color: #374151; }
+.video-card form { padding: 0 14px; }
+
+/* ── WhatsApp share row ── */
+.video-share-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 4px;
+}
+
+/* WhatsApp button */
+.wa-share-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  background: #dcfce7;
+  border: 1.5px solid #86efac;
+  border-radius: 8px;
+  color: #166534;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+  white-space: nowrap;
+}
+.wa-share-btn:hover { background: #bbf7d0; }
+.wa-share-btn:active { transform: scale(0.97); }
+
+/* Copy link button */
+.copy-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: transparent;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 8px;
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+.copy-link-btn:hover { background: #f3f4f6; border-color: #d1d5db; }
+.copy-link-btn.copied { color: #166534; border-color: #86efac; background: #dcfce7; }
+
+/* Staff delete form */
+.staff-delete-form { padding: 0 14px; }
+
+/* Dark mode */
+html.dark-mode .video-card { background: #1a1a2e; border-color: #2d2d4e; }
+html.dark-mode .video-title { color: #e0e0e0; }
+html.dark-mode .wa-share-btn {
+  background: #14532d;
+  border-color: #166534;
+  color: #bbf7d0;
+}
+html.dark-mode .wa-share-btn:hover { background: #166534; }
+html.dark-mode .copy-link-btn {
+  border-color: #374151;
+  color: #9ca3af;
+}
+html.dark-mode .copy-link-btn:hover { background: #1f2937; }
+html.dark-mode .copy-link-btn.copied {
+  color: #bbf7d0;
+  border-color: #166534;
+  background: #14532d;
+}
+
+/* Responsive — small screens */
+@media (max-width: 768px) {
+  .video-grid {
+    grid-template-columns: 1fr;
+  }
+  .video-wrapper { min-height: 200px; }
+}
+
+/* ── Gallery Main ── */
+.gallery-main {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #f9fafb;
+  aspect-ratio: 1;
+  cursor: zoom-in;
+  user-select: none;
+}
+.main-product-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform .3s ease;
+  transform-origin: center center;
+}
+ 
+/* ── Zoom Lens (desktop) ── */
+.zoom-lens {
+  position: absolute;
+  border: 2px solid #f97316;
+  border-radius: 4px;
+  width: 120px;
+  height: 120px;
+  background: rgba(249,115,22,.1);
+  pointer-events: none;
+  display: none;
+  z-index: 10;
+}
+.zoom-preview {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 12px);
+  width: 380px;
+  height: 380px;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff no-repeat;
+  background-size: 600px 600px;
+  display: none;
+  z-index: 100;
+  box-shadow: 0 8px 32px rgba(0,0,0,.12);
+  pointer-events: none;
+}
+@media (max-width: 900px) {
+  .zoom-preview { display: none !important; }
+}
+ 
+/* ── Controls ── */
+.img-controls {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  display: flex;
+  gap: 6px;
+  z-index: 20;
+}
+.img-ctrl-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(255,255,255,.9);
+  border: 1px solid #e5e7eb;
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+  transition: background .15s;
+}
+.img-ctrl-btn:hover { background: #f97316; color: #fff; border-color: #f97316; }
+ 
+.rotate-btn {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: rgba(255,255,255,.9);
+  border: 1.5px solid #e5e7eb;
+  border-radius: 99px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  z-index: 20;
+}
+.rotate-btn:hover { background: #f97316; color: #fff; }
+.rotate-btn.active { background: #f97316; color: #fff; }
+ 
+/* ── Thumbnails ── */
+.gallery-thumbs {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.thumb-wrapper {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  border: 2px solid transparent;
+  opacity: .7;
+  transition: all .15s;
+  flex-shrink: 0;
+}
+.thumb-wrapper:hover { opacity: 1; border-color: #f97316; }
+.thumb-wrapper.active { border-color: #f97316; opacity: 1; }
+.thumb-wrapper img { width: 100%; height: 100%; object-fit: cover; }
+.angle-tag {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,.6);
+  color: #fff;
+  font-size: 8px;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+ 
+/* ── Fullscreen Modal ── */
+.fs-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.95);
+  z-index: 9999;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+}
+.fs-modal.open { display: flex; }
+.fs-modal img {
+  max-width: 90vw;
+  max-height: 85vh;
+  object-fit: contain;
+  border-radius: 8px;
+  touch-action: pinch-zoom;
+}
+.fs-close {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  background: rgba(255,255,255,.15);
+  border: none;
+  color: #fff;
+  font-size: 24px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.fs-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(255,255,255,.15);
+  border: none;
+  color: #fff;
+  font-size: 36px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.fs-prev { left: 16px; }
+.fs-next { right: 16px; }
+.fs-nav:hover { background: #f97316; }
+.fs-hint {
+  color: rgba(255,255,255,.5);
+  font-size: 12px;
+  margin-top: 12px;
+}
+</style>
+
+<script>
+function changeQty(delta) {
+  const input = document.getElementById('qtyInput');
+  const val = parseInt(input.value) + delta;
+  if (val >= 1 && val <= parseInt(input.max)) input.value = val;
+}
+
+function selectVariant(btn, adj) {
+  btn.closest('.variant-options').querySelectorAll('.variant-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+/* ✅ WhatsApp share */
+function shareOnWhatsApp(name, price, url) {
+  const msg = encodeURIComponent(
+    '🧸 Check out this toy!\n' +
+    '*' + name + '* — ₹' + price + '\n' +
+    '👉 ' + url
+  );
+  window.open('https://wa.me/?text=' + msg, '_blank');
+}
+
+/* ✅ Copy link */
+function copyProductLink(btn, url) {
+  navigator.clipboard.writeText(url).then(function () {
+    btn.textContent = '✓ Copied!';
+    btn.classList.add('copied');
+    setTimeout(function () {
+      btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg> Copy link';
+      btn.classList.remove('copied');
+    }, 2000);
+  });
+}
+
+// ── State ──────────────────────────────────────────────
+const images    = [{% for img in images %}"{{ img.image.url }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+let currentIdx  = 0;
+let zoomLevel   = 1;
+let is360Active = false;
+let rotateTimer = null;
+let isDragging  = false;
+let dragStart   = {x:0, y:0};
+let imgOffset   = {x:0, y:0};
+let pinchStart  = 0;
+ 
+const mainImg    = document.getElementById('mainImage');
+const wrapper    = document.getElementById('mainImgWrapper');
+const lens       = document.getElementById('zoomLens');
+const preview    = document.getElementById('zoomPreview');
+const fsModal    = document.getElementById('fullscreenModal');
+const fsImg      = document.getElementById('fsImage');
+ 
+// ── Switch Image ──────────────────────────────────────
+function switchImage(src, thumbEl) {
+  mainImg.src = src;
+  currentIdx  = parseInt(thumbEl.dataset.index);
+  document.querySelectorAll('.thumb-wrapper').forEach(t => t.classList.remove('active'));
+  thumbEl.classList.add('active');
+  resetZoom();
+  stop360();
+}
+ 
+// ── Zoom Controls ─────────────────────────────────────
+function zoomIn()    { zoomLevel = Math.min(zoomLevel + .3, 3);   applyZoom(); }
+function zoomOut()   { zoomLevel = Math.max(zoomLevel - .3, 1);   applyZoom(); }
+function resetZoom() { zoomLevel = 1; imgOffset = {x:0, y:0};    applyZoom(); }
+ 
+function applyZoom() {
+  mainImg.style.transform = `scale(${zoomLevel}) translate(${imgOffset.x}px, ${imgOffset.y}px)`;
+  wrapper.style.cursor    = zoomLevel > 1 ? 'grab' : 'zoom-in';
+}
+ 
+// ── Mouse Wheel Zoom ──────────────────────────────────
+wrapper.addEventListener('wheel', function(e) {
+  e.preventDefault();
+  if (e.deltaY < 0) zoomIn(); else zoomOut();
+}, { passive: false });
+ 
+// ── Desktop Hover Zoom (lens + preview) ──────────────
+wrapper.addEventListener('mousemove', function(e) {
+  if (zoomLevel > 1 || window.innerWidth < 900) return;
+  const rect = wrapper.getBoundingClientRect();
+  const x    = e.clientX - rect.left;
+  const y    = e.clientY - rect.top;
+ 
+  // Position lens
+  const lx = Math.max(0, Math.min(x - 60, rect.width  - 120));
+  const ly = Math.max(0, Math.min(y - 60, rect.height - 120));
+  lens.style.left    = lx + 'px';
+  lens.style.top     = ly + 'px';
+  lens.style.display = 'block';
+ 
+  // Preview
+  const rx = (x / rect.width)  * 100;
+  const ry = (y / rect.height) * 100;
+  preview.style.backgroundImage    = `url(${mainImg.src})`;
+  preview.style.backgroundPosition = `${rx}% ${ry}%`;
+  preview.style.display            = 'block';
+});
+ 
+wrapper.addEventListener('mouseleave', function() {
+  lens.style.display    = 'none';
+  preview.style.display = 'none';
+});
+ 
+wrapper.addEventListener('mouseenter', function() {
+  if (zoomLevel > 1 || window.innerWidth < 900) return;
+});
+ 
+// ── Drag to Pan (when zoomed) ─────────────────────────
+wrapper.addEventListener('mousedown', function(e) {
+  if (zoomLevel <= 1) return;
+  isDragging = true;
+  dragStart  = { x: e.clientX - imgOffset.x * zoomLevel, y: e.clientY - imgOffset.y * zoomLevel };
+  wrapper.style.cursor = 'grabbing';
+});
+document.addEventListener('mousemove', function(e) {
+  if (!isDragging) return;
+  imgOffset.x = (e.clientX - dragStart.x) / zoomLevel;
+  imgOffset.y = (e.clientY - dragStart.y) / zoomLevel;
+  applyZoom();
+});
+document.addEventListener('mouseup', function() {
+  isDragging = false;
+  if (zoomLevel > 1) wrapper.style.cursor = 'grab';
+});
+ 
+// ── Mobile Pinch to Zoom ──────────────────────────────
+wrapper.addEventListener('touchstart', function(e) {
+  if (e.touches.length === 2) {
+    pinchStart = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+  }
+}, { passive: true });
+ 
+wrapper.addEventListener('touchmove', function(e) {
+  if (e.touches.length === 2) {
+    e.preventDefault();
+    const dist  = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+    const scale = dist / pinchStart;
+    zoomLevel   = Math.max(1, Math.min(zoomLevel * scale, 3));
+    pinchStart  = dist;
+    applyZoom();
+  }
+}, { passive: false });
+ 
+wrapper.addEventListener('touchend', function(e) {
+  if (e.touches.length < 2 && zoomLevel < 1.1) resetZoom();
+});
+ 
+// ── Mobile Swipe to change image ─────────────────────
+let touchStartX = 0;
+wrapper.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
+wrapper.addEventListener('touchend', function(e) {
+  if (e.changedTouches.length !== 1 || zoomLevel > 1) return;
+  const diff = touchStartX - e.changedTouches[0].clientX;
+  if (Math.abs(diff) > 50) {
+    const dir   = diff > 0 ? 1 : -1;
+    const newIdx = (currentIdx + dir + images.length) % images.length;
+    const thumb  = document.querySelector(`[data-index="${newIdx}"]`);
+    if (thumb) switchImage(images[newIdx], thumb);
+  }
+}, { passive: true });
+ 
+// ── 360° Rotate View ─────────────────────────────────
+function toggle360() {
+  const btn = document.getElementById('rotateBtn');
+  if (is360Active) { stop360(); }
+  else {
+    is360Active = true;
+    btn.classList.add('active');
+    btn.textContent = '⏹ Stop 360°';
+    let i = 0;
+    rotateTimer = setInterval(function() {
+      i = (i + 1) % images.length;
+      mainImg.src = images[i];
+      currentIdx  = i;
+      document.querySelectorAll('.thumb-wrapper').forEach((t,idx) => {
+        t.classList.toggle('active', idx === i);
+      });
+    }, 400);
+  }
+}
+function stop360() {
+  is360Active = false;
+  clearInterval(rotateTimer);
+  const btn = document.getElementById('rotateBtn');
+  if (btn) { btn.classList.remove('active'); btn.textContent = '🔄 360° View'; }
+}
+ 
+// ── Fullscreen ────────────────────────────────────────
+function openFullscreen() {
+  fsImg.src = mainImg.src;
+  fsModal.classList.add('open');
+  stop360();
+}
+function closeFullscreen() { fsModal.classList.remove('open'); }
+function navImage(dir) {
+  currentIdx = (currentIdx + dir + images.length) % images.length;
+  fsImg.src  = images[currentIdx];
+  const thumb = document.querySelector(`[data-index="${currentIdx}"]`);
+  if (thumb) { switchImage(images[currentIdx], thumb); fsImg.src = images[currentIdx]; }
+}
+ 
+// Keyboard navigation
+document.addEventListener('keydown', function(e) {
+  if (!fsModal.classList.contains('open')) return;
+  if (e.key === 'ArrowRight') navImage(1);
+  if (e.key === 'ArrowLeft')  navImage(-1);
+  if (e.key === 'Escape')     closeFullscreen();
+});
+ 
+// Pinch zoom in fullscreen
+let fsPinchStart = 0, fsZoom = 1;
+fsImg.addEventListener('touchstart', function(e) {
+  if (e.touches.length === 2) {
+    fsPinchStart = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+  }
+}, { passive: true });
+fsImg.addEventListener('touchmove', function(e) {
+  if (e.touches.length === 2) {
+    e.preventDefault();
+    const dist = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+    fsZoom = Math.max(1, Math.min(fsZoom * (dist / fsPinchStart), 4));
+    fsPinchStart = dist;
+    fsImg.style.transform = `scale(${fsZoom})`;
+  }
+}, { passive: false });
+fsImg.addEventListener('touchend', function(e) {
+  if (e.touches.length < 2) { fsZoom = 1; fsImg.style.transform = 'scale(1)'; }
+});
+ 
+// Double tap to zoom
+let lastTap = 0;
+wrapper.addEventListener('touchend', function(e) {
+  const now = Date.now();
+  if (now - lastTap < 300) {
+    if (zoomLevel > 1) resetZoom(); else { zoomLevel = 2; applyZoom(); }
+  }
+  lastTap = now;
+});
+</script>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Order Confirmed — ToyShop{% endblock %}
+
+{% block content %}
+<div class="confirmation-page">
+  <div class="confirmation-card">
+    <div class="confirm-icon">🎉</div>
+    <h1>Order Placed Successfully!</h1>
+    <p class="confirm-sub">Thank you, <strong>{{ order.full_name }}</strong>! Your order has been confirmed.</p>
+
+    <div class="order-id-box">
+      Order ID: <strong>#{{ order.id }}</strong>
+    </div>
+
+    <div class="confirm-details">
+      <div class="confirm-row">
+        <span>Payment</span>
+        <span>{{ order.get_payment_method_display }}</span>
+      </div>
+      <div class="confirm-row">
+        <span>Status</span>
+        <span class="status-badge status-{{ order.status }}">{{ order.get_status_display }}</span>
+      </div>
+      <div class="confirm-row">
+        <span>Deliver to</span>
+        <span>{{ order.get_shipping_address }}</span>
+      </div>
+      <div class="confirm-row total">
+        <span>Total Paid</span>
+        <span>₹{{ order.total_price }}</span>
+      </div>
+    </div>
+
+    <h3>Items Ordered</h3>
+    <div class="confirm-items">
+      {% for item in order.items.all %}
+      <div class="confirm-item">
+        <span>{{ item.product_name }} × {{ item.quantity }}</span>
+        <span>₹{{ item.total }}</span>
+      </div>
+      {% endfor %}
+    </div>
+
+    <p class="confirm-email">A confirmation email has been sent to <strong>{{ request.user.email }}</strong></p>
+
+    <div class="confirm-actions">
+      <a href="{% url 'orders:detail' order.id %}" class="btn-outline">View Order Details</a>
+      <a href="{% url 'products:list' %}" class="btn-primary">Continue Shopping</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

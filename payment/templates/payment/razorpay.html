@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}Complete Payment — ToyShop{% endblock %}
+
+{% block content %}
+<div class="payment-page">
+  <div class="payment-card">
+    <div class="payment-header">
+      <h1>Complete Your Payment</h1>
+      <p>Order <strong>#{{ order.id }}</strong> · ₹{{ order.total_price }}</p>
+    </div>
+
+    <!-- Order Summary -->
+    <div class="payment-summary">
+      {% for item in order.items.all %}
+      <div class="pay-item">
+        <span>{{ item.product_name }} × {{ item.quantity }}</span>
+        <span>₹{{ item.total }}</span>
+      </div>
+      {% endfor %}
+      <div class="pay-total">
+        <span>Total</span>
+        <strong>₹{{ order.total_price }}</strong>
+      </div>
+    </div>
+
+    <!-- Pay Button -->
+    <button id="rzp-button" class="btn-primary full-width btn-lg">
+      🔒 Pay ₹{{ order.total_price }} Securely
+    </button>
+
+    <p class="payment-note">
+      You will be redirected to Razorpay's secure payment page.<br>
+      Supports UPI, Net Banking, Cards & Wallets.
+    </p>
+
+    <div class="payment-icons">
+      <span>💳 Cards</span>
+      <span>📱 UPI</span>
+      <span>🏦 Net Banking</span>
+      <span>👛 Wallets</span>
+    </div>
+  </div>
+</div>
+
+<!-- Razorpay SDK -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+var options = {
+  key:         "{{ razorpay_key }}",
+  amount:      "{{ amount_paise }}",
+  currency:    "INR",
+  name:        "ToyShop",
+  description: "Order #{{ order.id }}",
+  order_id:    "{{ razorpay_order.id }}",
+  prefill: {
+    name:    "{{ user_name }}",
+    email:   "{{ user_email }}",
+    contact: "{{ user_phone }}"
+  },
+  theme: { color: "#f97316" },
+  handler: function(response) {
+    // Post to callback
+    var form = document.createElement('form');
+    form.method = 'POST';
+    form.action = "{% url 'payments:callback' %}";
+
+    var fields = {
+      razorpay_payment_id: response.razorpay_payment_id,
+      razorpay_order_id:   response.razorpay_order_id,
+      razorpay_signature:  response.razorpay_signature,
+      csrfmiddlewaretoken: "{{ csrf_token }}"
+    };
+    for (var key in fields) {
+      var input = document.createElement('input');
+      input.type  = 'hidden';
+      input.name  = key;
+      input.value = fields[key];
+      form.appendChild(input);
+    }
+    document.body.appendChild(form);
+    form.submit();
+  },
+  modal: {
+    ondismiss: function() {
+      document.getElementById('rzp-button').innerText = '🔒 Pay ₹{{ order.total_price }} Securely';
+      document.getElementById('rzp-button').disabled = false;
+    }
+  }
+};
+
+var rzp = new Razorpay(options);
+document.getElementById('rzp-button').onclick = function(e) {
+  this.innerText = 'Opening payment...';
+  this.disabled = true;
+  rzp.open();
+  e.preventDefault();
+};
+</script>
+{% endblock %}

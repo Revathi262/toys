@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block title %}Upload Product Video{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 600px; margin: 40px auto; padding: 20px;">
+  <h2>Upload Video for {{ product.name }}</h2>
+
+  {% if messages %}
+    {% for message in messages %}
+      <div style="padding: 10px; margin-bottom: 15px; background: {% if message.tags == 'error' %}#ffe0e0{% else %}#e0ffe0{% endif %}; border-radius: 6px;">
+        {{ message }}
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" style="padding: 10px 24px; background: #333; color: #fff; border: none; border-radius: 6px; cursor: pointer;">
+      Upload Video
+    </button>
+  </form>
+
+  <br>
+  <a href="{% url 'products:detail' product.slug %}">← Back to Product</a>
+</div>
+{% endblock %}

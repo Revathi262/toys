@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+{% block title %}Checkout — ToyShop{% endblock %}
+
+{% block content %}
+<div class="checkout-page">
+  <h1>Checkout</h1>
+
+  <div class="checkout-layout">
+
+    <!-- Left: Form -->
+    <div class="checkout-form">
+
+      <form method="post" novalidate id="checkout-form">
+        {% csrf_token %}
+
+        <!-- Saved Addresses -->
+        {% if request.user.is_authenticated %}
+          {% with addrs=request.user.addresses.all %}
+          {% if addrs %}
+          <section class="checkout-section">
+            <h2>Saved Addresses</h2>
+            <div class="saved-addresses">
+              {% for addr in addrs %}
+              <div class="addr-option {% if addr.is_default %}selected{% endif %}"
+                   onclick="fillAddress('{{ addr.full_name }}','{{ addr.phone }}','{{ addr.address_line1 }}','{{ addr.address_line2 }}','{{ addr.city }}','{{ addr.state }}','{{ addr.pincode }}')">
+                {% if addr.is_default %}<span class="default-badge">Default</span>{% endif %}
+                <strong>{{ addr.full_name }}</strong>
+                <p>{{ addr.address_line1 }}, {{ addr.city }}, {{ addr.state }} — {{ addr.pincode }}</p>
+              </div>
+              {% endfor %}
+            </div>
+          </section>
+          {% endif %}
+          {% endwith %}
+        {% endif %}
+
+        <!-- Delivery Address -->
+        <section class="checkout-section">
+          <h2>Delivery Address</h2>
+          <div class="form-row two-col">
+            <div class="field-group">
+              <label>Full Name</label>
+              {{ form.full_name }}
+              {% if form.full_name.errors %}<span class="field-error">{{ form.full_name.errors.0 }}</span>{% endif %}
+            </div>
+            <div class="field-group">
+              <label>Phone</label>
+              {{ form.phone }}
+              {% if form.phone.errors %}<span class="field-error">{{ form.phone.errors.0 }}</span>{% endif %}
+            </div>
+          </div>
+          <div class="field-group">
+            <label>Address Line 1</label>
+            {{ form.address_line1 }}
+          </div>
+          <div class="field-group">
+            <label>Address Line 2 <span class="optional">(optional)</span></label>
+            {{ form.address_line2 }}
+          </div>
+          <div class="form-row three-col">
+            <div class="field-group">
+              <label>City</label>
+              {{ form.city }}
+            </div>
+            <div class="field-group">
+              <label>State</label>
+              {{ form.state }}
+            </div>
+            <div class="field-group">
+              <label>Pincode</label>
+              {{ form.pincode }}
+            </div>
+          </div>
+        </section>
+
+        <!-- Payment -->
+        <section class="checkout-section">
+          <h2>Payment Method</h2>
+          <div class="payment-options">
+            {% for radio in form.payment_method %}
+            <label class="payment-option">
+              {{ radio.tag }}
+              <span>{{ radio.choice_label }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </section>
+
+        <!-- Extras -->
+        <section class="checkout-section">
+          <h2>Extras</h2>
+          <div class="field-group checkbox-group">
+            {{ form.gift_wrap }}
+            <label for="{{ form.gift_wrap.id_for_label }}">🎁 Add gift wrapping (₹30)</label>
+          </div>
+          <div class="field-group">
+            <label>Order Notes <span class="optional">(optional)</span></label>
+            {{ form.notes }}
+          </div>
+        </section>
+
+        <button type="submit" class="btn-primary full-width btn-lg">Place Order →</button>
+      </form>
+    </div>
+
+    <!-- Right: Summary -->
+    <div class="checkout-summary">
+      <h2>Order Summary</h2>
+
+      <div class="summary-items">
+        {% for item in cart %}
+        <div class="summary-item">
+          <div class="summary-item-info">
+            <span class="summary-item-name">{{ item.product.name }}</span>
+            <span class="summary-item-qty">× {{ item.quantity }}</span>
+          </div>
+          <span>₹{{ item.total_price }}</span>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="summary-divider"></div>
+
+      <div class="summary-row">
+        <span>Subtotal</span>
+        <span>₹{{ subtotal }}</span>
+      </div>
+      {% if coupon %}
+      <div class="summary-row discount">
+        <span>Coupon ({{ coupon.code }})</span>
+        <span>− ₹{{ discount }}</span>
+      </div>
+      {% endif %}
+      <div class="summary-row">
+        <span>Shipping</span>
+        <span>{% if shipping == 0 %}FREE{% else %}₹{{ shipping }}{% endif %}</span>
+      </div>
+      <div class="summary-total">
+        <span>Total</span>
+        <span>₹{{ total }}</span>
+      </div>
+
+      <div class="trust-badges">
+        <span>🔒 Secure Checkout</span>
+        <span>↩️ Easy Returns</span>
+        <span>🚚 Fast Delivery</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function fillAddress(name, phone, line1, line2, city, state, pin) {
+  document.querySelector('[name=full_name]').value     = name;
+  document.querySelector('[name=phone]').value          = phone;
+  document.querySelector('[name=address_line1]').value  = line1;
+  document.querySelector('[name=address_line2]').value  = line2;
+  document.querySelector('[name=city]').value           = city;
+  document.querySelector('[name=state]').value          = state;
+  document.querySelector('[name=pincode]').value        = pin;
+  document.querySelectorAll('.addr-option').forEach(el => el.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Create Account — ToyShop{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="auth-icon">🧸</div>
+      <h1>Join ToyShop</h1>
+      <p>Create your account to start shopping</p>
+    </div>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="form-row two-col">
+        <div class="field-group">
+          <label>First Name</label>
+          {{ form.first_name }}
+          {% if form.first_name.errors %}<span class="field-error">{{ form.first_name.errors.0 }}</span>{% endif %}
+        </div>
+        <div class="field-group">
+          <label>Last Name</label>
+          {{ form.last_name }}
+          {% if form.last_name.errors %}<span class="field-error">{{ form.last_name.errors.0 }}</span>{% endif %}
+        </div>
+      </div>
+      <div class="field-group">
+        <label>Email Address</label>
+        {{ form.email }}
+        {% if form.email.errors %}<span class="field-error">{{ form.email.errors.0 }}</span>{% endif %}
+      </div>
+      <div class="field-group">
+        <label>Username</label>
+        {{ form.username }}
+        {% if form.username.errors %}<span class="field-error">{{ form.username.errors.0 }}</span>{% endif %}
+      </div>
+      <div class="field-group">
+        <label>Phone Number <span class="optional">(optional)</span></label>
+        {{ form.phone }}
+      </div>
+      <div class="form-row two-col">
+        <div class="field-group">
+          <label>Password</label>
+          {{ form.password1 }}
+          {% if form.password1.errors %}<span class="field-error">{{ form.password1.errors.0 }}</span>{% endif %}
+        </div>
+        <div class="field-group">
+          <label>Confirm Password</label>
+          {{ form.password2 }}
+          {% if form.password2.errors %}<span class="field-error">{{ form.password2.errors.0 }}</span>{% endif %}
+        </div>
+      </div>
+      <div class="field-group checkbox-group">
+        {{ form.newsletter }}
+        <label for="{{ form.newsletter.id_for_label }}">{{ form.newsletter.label }}</label>
+      </div>
+      <button type="submit" class="btn-primary full-width">Create Account</button>
+    </form>
+
+    <p class="auth-footer">Already have an account? <a href="{% url 'accounts:login' %}">Sign in</a></p>
+  </div>
+</div>
+{% endblock %}

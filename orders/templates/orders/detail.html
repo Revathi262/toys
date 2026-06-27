@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% block title %}Order #{{ order.id }} — ToyShop{% endblock %}
+
+{% block content %}
+<div class="order-detail-page">
+  <div class="order-detail-header">
+    <div>
+      <h1>Order #{{ order.id }}</h1>
+      <p class="order-date">Placed on {{ order.created_at|date:"d M Y, h:i A" }}</p>
+    </div>
+    <span class="status-badge status-{{ order.status }} badge-lg">{{ order.get_status_display }}</span>
+  </div>
+
+  <div class="order-detail-layout">
+
+    <!-- Items -->
+    <div class="order-items-section">
+      <h2>Items</h2>
+      {% for item in order.items.all %}
+      <div class="order-item-row">
+        {% if item.product %}
+        <a href="{% url 'products:detail' item.product.slug %}">
+          {% with img=item.product.images.first %}
+            {% if img %}<img src="{{ img.image.url }}" alt="{{ item.product_name }}" class="order-item-img">
+            {% else %}<div class="img-placeholder-sm">🧸</div>{% endif %}
+          {% endwith %}
+        </a>
+        {% else %}
+          <div class="img-placeholder-sm">🧸</div>
+        {% endif %}
+        <div class="order-item-info">
+          <strong>{{ item.product_name }}</strong>
+          <p>₹{{ item.product_price }} × {{ item.quantity }}</p>
+        </div>
+        <strong>₹{{ item.total }}</strong>
+      </div>
+      {% endfor %}
+
+      <!-- Price Breakdown -->
+      <div class="order-price-summary">
+        <div class="summary-row"><span>Subtotal</span><span>₹{{ order.subtotal }}</span></div>
+        {% if order.discount %}<div class="summary-row discount"><span>Discount</span><span>−₹{{ order.discount }}</span></div>{% endif %}
+        <div class="summary-row"><span>Shipping</span><span>{% if order.shipping_charge %}₹{{ order.shipping_charge }}{% else %}FREE{% endif %}</span></div>
+        {% if order.gift_wrap %}<div class="summary-row"><span>Gift Wrapping</span><span>₹30</span></div>{% endif %}
+        <div class="summary-total"><span>Total</span><span>₹{{ order.total_price }}</span></div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="order-detail-sidebar">
+
+      <div class="detail-box">
+        <h3>Delivery Address</h3>
+        <p><strong>{{ order.full_name }}</strong></p>
+        <p>{{ order.address_line1 }}{% if order.address_line2 %}, {{ order.address_line2 }}{% endif %}</p>
+        <p>{{ order.city }}, {{ order.state }} — {{ order.pincode }}</p>
+        <p>📞 {{ order.phone }}</p>
+      </div>
+
+      <div class="detail-box">
+        <h3>Payment</h3>
+        <p>{{ order.get_payment_method_display }}</p>
+        <p>{% if order.is_paid %}✅ Paid{% else %}⏳ Payment Pending{% endif %}</p>
+        {% if order.coupon_code %}<p>Coupon: <strong>{{ order.coupon_code }}</strong></p>{% endif %}
+      </div>
+
+      {% if order.notes %}
+      <div class="detail-box">
+        <h3>Order Notes</h3>
+        <p>{{ order.notes }}</p>
+      </div>
+      {% endif %}
+
+      <!-- ✅ Invoice Download — இங்கே add பண்ணினேன் -->
+      <div class="detail-box">
+        <h3>Invoice</h3>
+        <p style="font-size:13px;color:#6b7280;margin-bottom:10px;">
+          Download PDF invoice for your records.
+        </p>
+        <a href="{% url 'orders:invoice' order.id %}"
+           class="btn-outline full-width"
+           target="_blank">
+          📄 Download Invoice PDF
+        </a>
+      </div>
+
+      <!-- Cancel Order -->
+      {% if order.status in 'pending,confirmed' %}
+      <form method="post" action="{% url 'orders:cancel' order.id %}">
+        {% csrf_token %}
+        <button type="submit" class="btn-danger full-width"
+                onclick="return confirm('Are you sure you want to cancel this order?')">
+          Cancel Order
+        </button>
+      </form>
+      {% endif %}
+
+    </div>
+
+  </div>
+</div>
+{% endblock %}

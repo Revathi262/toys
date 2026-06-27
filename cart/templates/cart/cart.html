@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+{% block title %}Your Cart — ToyShop{% endblock %}
+
+{% block content %}
+<div class="cart-page">
+  <h1>Your Cart</h1>
+
+  {% if cart|length %}
+  <div class="cart-layout">
+
+    <!-- Cart Items -->
+    <div class="cart-items">
+      {% for item in cart %}
+      <div class="cart-item">
+        <a href="{% url 'products:detail' item.product.slug %}" class="cart-item-img">
+          {% with img=item.product.images.first %}
+            {% if img %}
+              <img src="{{ img.image.url }}" alt="{{ item.product.name }}">
+            {% else %}
+              <div class="img-placeholder-sm">🧸</div>
+            {% endif %}
+          {% endwith %}
+        </a>
+
+        <div class="cart-item-info">
+          <a href="{% url 'products:detail' item.product.slug %}">
+            <h3>{{ item.product.name }}</h3>
+          </a>
+          {% if item.product.brand %}
+            <p class="item-brand">{{ item.product.brand.name }}</p>
+          {% endif %}
+          <p class="item-age">Age: {{ item.product.get_age_range_display }}</p>
+          <p class="item-unit-price">₹{{ item.price }} each</p>
+        </div>
+
+        <div class="cart-item-qty">
+          <form method="post" action="{% url 'cart:update' item.product.id %}">
+            {% csrf_token %}
+            <div class="qty-control">
+              <button type="submit" name="quantity" value="{{ item.quantity|add:'-1' }}">−</button>
+              <span>{{ item.quantity }}</span>
+              <button type="submit" name="quantity" value="{{ item.quantity|add:'1' }}">+</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="cart-item-total">
+          <strong>₹{{ item.total_price }}</strong>
+        </div>
+
+        <form method="post" action="{% url 'cart:remove' item.product.id %}">
+          {% csrf_token %}
+          <button type="submit" class="remove-btn" title="Remove">✕</button>
+        </form>
+      </div>
+      {% endfor %}
+
+      <div class="cart-footer-actions">
+        <a href="{% url 'products:list' %}" class="btn-outline">← Continue Shopping</a>
+        <form method="post" action="{% url 'cart:clear' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn-danger-outline"
+                  onclick="return confirm('Clear your entire cart?')">Clear Cart</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Order Summary -->
+    <div class="cart-summary">
+      <h2>Order Summary</h2>
+
+      <div class="summary-row">
+        <span>Subtotal ({{ cart|length }} item{{ cart|length|pluralize }})</span>
+        <span>₹{{ total }}</span>
+      </div>
+
+      {% if coupon %}
+      <div class="summary-row discount">
+        <span>Coupon: <strong>{{ coupon.code }}</strong>
+          {% if coupon.discount_type == 'percentage' %}
+            ({{ coupon.discount_value }}% off)
+          {% else %}
+            (₹{{ coupon.discount_value }} off)
+          {% endif %}
+        </span>
+        <span class="text-success">− ₹{{ discount }}</span>
+      </div>
+      {% endif %}
+
+      <div class="summary-row">
+        <span>Shipping</span>
+        <span class="free-shipping">
+          {% if final_total >= 499 %}FREE{% else %}₹49{% endif %}
+        </span>
+      </div>
+
+      {% if final_total < 499 %}
+      <div class="free-shipping-bar">
+        <p>Add ₹{{ 499|add:final_total|floatformat:0 }} more for <strong>FREE shipping</strong></p>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width: {% widthratio final_total 499 100 %}%"></div>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="summary-total">
+        <span>Total</span>
+        <span>₹{% if final_total >= 499 %}{{ final_total }}{% else %}{{ final_total|add:'49' }}{% endif %}</span>
+      </div>
+
+      <!-- Coupon Form -->
+      <div class="coupon-section">
+        <form method="post" action="{% url 'coupons:apply' %}">
+          {% csrf_token %}
+          <input type="hidden" name="cart_total" value="{{ total }}">
+          <input type="hidden" name="next" value="{% url 'cart:detail' %}">
+          <div class="coupon-row">
+            <input type="text" name="code" id="coupon-code-input"
+                   placeholder="Promo code"
+                   value="{% if coupon %}{{ coupon.code }}{% endif %}">
+            <button type="submit" class="btn-outline">Apply</button>
+          </div>
+        </form>
+
+        <!-- AJAX validate message -->
+        <div id="couponMsg" style="font-size:13px; margin-top:6px;"></div>
+
+        {% if coupon %}
+        <form method="post" action="{% url 'coupons:remove' %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{% url 'cart:detail' %}">
+          <button type="submit" class="coupon-remove">Remove coupon ✕</button>
+        </form>
+        {% endif %}
+      </div>
+
+      <a href="{% url 'orders:checkout' %}" class="btn-primary full-width btn-lg">
+        Proceed to Checkout →
+      </a>
+
+      <div class="trust-badges">
+        <span>🔒 Secure Checkout</span>
+        <span>↩️ Easy Returns</span>
+        <span>🚚 Fast Delivery</span>
+      </div>
+    </div>
+
+  </div>
+
+  {% else %}
+  <div class="empty-cart">
+    <div class="empty-cart-icon">🛒</div>
+    <h2>Your cart is empty</h2>
+    <p>Looks like you haven't added any toys yet!</p>
+    <a href="{% url 'products:list' %}" class="btn-primary btn-lg">Start Shopping</a>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+var couponInput = document.getElementById('coupon-code-input');
+if (couponInput) {
+  var debounceTimer;
+  couponInput.addEventListener('input', function() {
+    clearTimeout(debounceTimer);
+    var code = this.value.trim().toUpperCase();
+    var cartTotal = {{ total }};
+    var msg = document.getElementById('couponMsg');
+
+    if (code.length < 4) {
+      msg.innerHTML = '';
+      return;
+    }
+
+    msg.innerHTML = '<span style="color:#9ca3af;">Checking...</span>';
+
+    debounceTimer = setTimeout(function() {
+      fetch('/coupons/validate/?code=' + code + '&cart_total=' + cartTotal)
+        .then(r => r.json())
+        .then(data => {
+          if (data.valid) {
+            msg.innerHTML = '<span style="color:#22c55e; font-weight:600;">✅ ' + data.message + '</span>';
+          } else {
+            msg.innerHTML = '<span style="color:#ef4444;">❌ ' + data.message + '</span>';
+          }
+        })
+        .catch(function() {
+          msg.innerHTML = '';
+        });
+    }, 500);
+  });
+}
+</script>
+
+{% endblock %}

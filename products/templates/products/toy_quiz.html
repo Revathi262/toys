@@ -1,0 +1,363 @@
+{% extends 'base.html' %}
+{% block title %}Toy Quiz — Find the Perfect Toy{% endblock %}
+
+{% block content %}
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&family=Fredoka+One&display=swap');
+
+  .quiz-wrap {
+    max-width: 680px;
+    margin: 2.5rem auto;
+    padding: 0 1rem 3rem;
+    font-family: 'Nunito', sans-serif;
+  }
+  .quiz-header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+  .quiz-header h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2.4rem;
+    color: #d85a30;
+    margin: 0 0 0.4rem;
+  }
+  .quiz-header p {
+    color: #888780;
+    font-size: 1rem;
+    margin: 0;
+  }
+  .progress-bar-wrap {
+    background: #F1EFE8;
+    border-radius: 99px;
+    height: 8px;
+    margin-bottom: 2rem;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: #d85a30;
+    transition: width 0.4s ease;
+  }
+  .step-label {
+    font-size: 0.8rem;
+    color: #888780;
+    text-align: right;
+    margin-top: -1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .question-card {
+    background: #fff;
+    border: 0.5px solid #D3D1C7;
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    display: none;
+  }
+  .question-card.active { display: block; }
+  .question-card h2 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.4rem;
+    color: #2C2C2A;
+    margin: 0 0 1.5rem;
+  }
+  .options-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+  }
+  .opt-btn {
+    background: #FAECE7;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    padding: 1rem 0.75rem;
+    cursor: pointer;
+    text-align: center;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #993C1D;
+    transition: all 0.2s;
+    line-height: 1.4;
+  }
+  .opt-btn .opt-icon {
+    display: block;
+    font-size: 2rem;
+    margin-bottom: 6px;
+  }
+  .opt-btn:hover { background: #F5C4B3; border-color: #d85a30; }
+  .opt-btn.selected { background: #d85a30; color: #fff; border-color: #993C1D; }
+  .nav-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1.5rem;
+  }
+  .btn-back, .btn-next {
+    padding: 0.7rem 1.8rem;
+    border-radius: 99px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+  }
+  .btn-back { background: #F1EFE8; color: #5F5E5A; }
+  .btn-back:hover { background: #D3D1C7; }
+  .btn-next { background: #d85a30; color: #fff; }
+  .btn-next:hover { background: #993C1D; }
+  .btn-next:disabled { background: #D3D1C7; color: #888780; cursor: not-allowed; }
+
+  /* Results */
+  .results-card {
+    display: none;
+    background: #fff;
+    border: 0.5px solid #D3D1C7;
+    border-radius: 16px;
+    padding: 2rem;
+  }
+  .results-card.active { display: block; }
+  .results-card h2 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.6rem;
+    color: #d85a30;
+    margin: 0 0 0.4rem;
+  }
+  .results-card p.sub { color: #888780; font-size: 0.9rem; margin: 0 0 1.5rem; }
+  .product-list { list-style: none; padding: 0; margin: 0 0 1.5rem; }
+  .product-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    border: 0.5px solid #D3D1C7;
+    border-radius: 12px;
+    margin-bottom: 10px;
+    text-decoration: none;
+    color: inherit;
+    transition: background 0.2s;
+  }
+  .product-item:hover { background: #FAECE7; }
+  .product-thumb {
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    border-radius: 8px;
+    background: #F1EFE8;
+    flex-shrink: 0;
+  }
+  .product-info { flex: 1; }
+  .product-info strong { display: block; font-size: 0.95rem; color: #2C2C2A; }
+  .product-info span { font-size: 0.82rem; color: #888780; }
+  .product-price { font-weight: 700; color: #d85a30; font-size: 1rem; }
+  .btn-retake {
+    background: #F1EFE8;
+    border: none;
+    border-radius: 99px;
+    padding: 0.7rem 1.6rem;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    color: #5F5E5A;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  .btn-retake:hover { background: #D3D1C7; }
+  .no-results { color: #888780; text-align: center; padding: 2rem 0; font-size: 0.95rem; }
+</style>
+
+<div class="quiz-wrap">
+  <div class="quiz-header">
+    <h1>🧸 Toy Quiz</h1>
+    <p>Answer 5 quick questions and we'll find the perfect toy!</p>
+  </div>
+
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="progressBar" style="width: 0%"></div>
+  </div>
+  <div class="step-label" id="stepLabel">Question 1 of 5</div>
+
+  <!-- Q1 -->
+  <div class="question-card active" data-q="0">
+    <h2>How old is the child?</h2>
+    <div class="options-grid">
+      <button class="opt-btn" data-value="0-1"><span class="opt-icon">👶</span>0 – 1 year</button>
+      <button class="opt-btn" data-value="1-3"><span class="opt-icon">🐣</span>1 – 3 years</button>
+      <button class="opt-btn" data-value="3-6"><span class="opt-icon">🧒</span>3 – 6 years</button>
+      <button class="opt-btn" data-value="6-10"><span class="opt-icon">👦</span>6 – 10 years</button>
+      <button class="opt-btn" data-value="10+"><span class="opt-icon">🧑</span>10+ years</button>
+    </div>
+  </div>
+
+  <!-- Q2 -->
+  <div class="question-card" data-q="1">
+    <h2>What's the child's favourite activity?</h2>
+    <div class="options-grid">
+      <button class="opt-btn" data-value="creative"><span class="opt-icon">🎨</span>Art & craft</button>
+      <button class="opt-btn" data-value="active"><span class="opt-icon">⚽</span>Running & playing</button>
+      <button class="opt-btn" data-value="stem"><span class="opt-icon">🔬</span>Science & building</button>
+      <button class="opt-btn" data-value="pretend"><span class="opt-icon">🏰</span>Pretend play</button>
+      <button class="opt-btn" data-value="reading"><span class="opt-icon">📚</span>Stories & learning</button>
+    </div>
+  </div>
+
+  <!-- Q3 -->
+  <div class="question-card" data-q="2">
+    <h2>Is this a gift or for everyday play?</h2>
+    <div class="options-grid">
+      <button class="opt-btn" data-value="gift"><span class="opt-icon">🎁</span>Gift / special occasion</button>
+      <button class="opt-btn" data-value="everyday"><span class="opt-icon">🏠</span>Everyday play at home</button>
+      <button class="opt-btn" data-value="outdoor"><span class="opt-icon">🌳</span>Outdoor play</button>
+    </div>
+  </div>
+
+  <!-- Q4 -->
+  <div class="question-card" data-q="3">
+    <h2>Your budget?</h2>
+    <div class="options-grid">
+      <button class="opt-btn" data-value="low"><span class="opt-icon">💰</span>Under ₹500</button>
+      <button class="opt-btn" data-value="mid"><span class="opt-icon">💳</span>₹500 – ₹1500</button>
+      <button class="opt-btn" data-value="high"><span class="opt-icon">🏆</span>Above ₹1500</button>
+    </div>
+  </div>
+
+  <!-- Q5 -->
+  <div class="question-card" data-q="4">
+    <h2>Any learning goal?</h2>
+    <div class="options-grid">
+      <button class="opt-btn" data-value="motor"><span class="opt-icon">🤲</span>Motor skills</button>
+      <button class="opt-btn" data-value="cognitive"><span class="opt-icon">🧠</span>Problem solving</button>
+      <button class="opt-btn" data-value="social"><span class="opt-icon">🤝</span>Social play</button>
+      <button class="opt-btn" data-value="language"><span class="opt-icon">💬</span>Language & creativity</button>
+      <button class="opt-btn" data-value="any"><span class="opt-icon">🌈</span>Just fun!</button>
+    </div>
+  </div>
+
+  <div class="nav-row">
+    <button class="btn-back" id="btnBack" style="visibility:hidden">← Back</button>
+    <button class="btn-next" id="btnNext" disabled>Next →</button>
+  </div>
+
+  <!-- Results -->
+  <div class="results-card" id="resultsCard">
+    <h2>🎉 Perfect matches for you!</h2>
+    <p class="sub" id="resultsSub"></p>
+    <ul class="product-list" id="productList"></ul>
+    <button class="btn-retake" id="btnRetake">↩ Take quiz again</button>
+  </div>
+</div>
+
+<script>
+const TOTAL = 5;
+let current = 0;
+const answers = {};
+const cards = document.querySelectorAll('.question-card');
+const btnNext = document.getElementById('btnNext');
+const btnBack = document.getElementById('btnBack');
+const progressBar = document.getElementById('progressBar');
+const stepLabel = document.getElementById('stepLabel');
+const resultsCard = document.getElementById('resultsCard');
+const productList = document.getElementById('productList');
+const resultsSub = document.getElementById('resultsSub');
+
+function updateProgress() {
+  const pct = (current / TOTAL) * 100;
+  progressBar.style.width = pct + '%';
+  stepLabel.textContent = current < TOTAL
+    ? `Question ${current + 1} of ${TOTAL}`
+    : 'Results';
+}
+
+cards.forEach((card, qi) => {
+  card.querySelectorAll('.opt-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      card.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      answers[qi] = btn.dataset.value;
+      btnNext.disabled = false;
+    });
+  });
+});
+
+btnNext.addEventListener('click', () => {
+  if (current < TOTAL - 1) {
+    cards[current].classList.remove('active');
+    current++;
+    cards[current].classList.add('active');
+    btnNext.disabled = !answers[current];
+    btnBack.style.visibility = 'visible';
+    updateProgress();
+  } else {
+    showResults();
+  }
+});
+
+btnBack.addEventListener('click', () => {
+  cards[current].classList.remove('active');
+  current--;
+  cards[current].classList.add('active');
+  btnNext.disabled = false;
+  if (current === 0) btnBack.style.visibility = 'hidden';
+  updateProgress();
+});
+
+function showResults() {
+  cards[current].classList.remove('active');
+  document.querySelector('.nav-row').style.display = 'none';
+  progressBar.style.width = '100%';
+  stepLabel.textContent = 'Results';
+
+  const age = answers[0] || '';
+  const activity = answers[1] || '';
+  const budget = answers[3] || '';
+
+  fetch(`/products/quiz-results/?age=${age}&activity=${activity}&budget=${budget}`)
+    .then(r => r.json())
+    .then(data => {
+      renderResults(data.products, age);
+    })
+    .catch(() => renderResults([], age));
+}
+
+function renderResults(products, age) {
+  resultsSub.textContent = `Based on your answers, here are our top picks:`;
+  productList.innerHTML = '';
+
+  if (!products || products.length === 0) {
+    productList.innerHTML = '<li class="no-results">No exact matches found. Browse our full collection!</li>';
+  } else {
+    products.forEach(p => {
+      const li = document.createElement('li');
+      li.innerHTML = `
+        <a class="product-item" href="/products/${p.slug}/">
+          ${p.image ? `<img class="product-thumb" src="${p.image}" alt="${p.name}">` : '<div class="product-thumb"></div>'}
+          <div class="product-info">
+            <strong>${p.name}</strong>
+            <span>Age: ${p.age_range}</span>
+          </div>
+          <span class="product-price">₹${p.price}</span>
+        </a>`;
+      productList.appendChild(li);
+    });
+  }
+  resultsCard.classList.add('active');
+}
+
+document.getElementById('btnRetake').addEventListener('click', () => {
+  current = 0;
+  Object.keys(answers).forEach(k => delete answers[k]);
+  cards.forEach(c => {
+    c.classList.remove('active');
+    c.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('selected'));
+  });
+  cards[0].classList.add('active');
+  resultsCard.classList.remove('active');
+  document.querySelector('.nav-row').style.display = 'flex';
+  btnNext.disabled = true;
+  btnBack.style.visibility = 'hidden';
+  updateProgress();
+});
+
+updateProgress();
+</script>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Payment Failed — ToyShop{% endblock %}
+
+{% block content %}
+<div class="payment-page">
+  <div class="payment-card failed-card">
+    <div class="failed-icon">❌</div>
+    <h1>Payment Failed</h1>
+    <p>We couldn't process your payment for <strong>Order #{{ order.id }}</strong>.</p>
+    <p class="failed-sub">Your order has been saved. You can retry the payment or choose Cash on Delivery.</p>
+
+    <div class="failed-actions">
+      <a href="{% url 'payments:razorpay_checkout' order.id %}" class="btn-primary btn-lg">
+        🔄 Retry Payment
+      </a>
+      <a href="{% url 'orders:detail' order.id %}" class="btn-outline">
+        View Order
+      </a>
+    </div>
+
+    <div class="support-note">
+      <p>Need help? Contact us at <strong>support@toyshop.in</strong></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,411 @@
+{% extends 'base.html' %}
+{% block title %}Unbox {{ product.name }} 🎁{% endblock %}
+
+{% block content %}
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&family=Nunito:wght@400;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  .unbox-page {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #fff8f5 0%, #fff3e8 100%);
+    font-family: 'Nunito', sans-serif;
+    padding-bottom: 4rem;
+  }
+
+  .unbox-hero {
+    text-align: center;
+    padding: 2.5rem 1rem 1.5rem;
+  }
+  .unbox-hero h1 {
+    font-family: 'Baloo 2', cursive;
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: #d85a30;
+    margin: 0 0 0.3rem;
+  }
+  .unbox-hero p { color: #888780; font-size: 1rem; margin: 0; }
+
+  /* ── Box reveal ── */
+  .box-stage {
+    display: flex;
+    justify-content: center;
+    margin: 1.5rem auto 2rem;
+  }
+  .gift-box-wrap {
+    position: relative;
+    width: 200px;
+    height: 200px;
+    cursor: pointer;
+  }
+  .gift-box-wrap.opened .box-lid {
+    transform: rotateX(-130deg) translateY(-20px);
+    opacity: 0;
+  }
+  .gift-box-wrap.opened .box-body { animation: shake 0.5s ease; }
+  .gift-box-wrap.opened .sparkles { opacity: 1; pointer-events: none; }
+
+  .box-body {
+    position: absolute;
+    bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 160px; height: 120px;
+    background: #d85a30;
+    border-radius: 8px 8px 12px 12px;
+    box-shadow: 0 8px 24px rgba(216,90,48,0.3);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .box-body::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 50%; transform: translateX(-50%);
+    width: 20px; height: 100%;
+    background: rgba(255,255,255,0.25);
+    border-radius: 4px;
+  }
+  .box-body::after {
+    content: '';
+    position: absolute;
+    top: 50%; left: 0; transform: translateY(-50%);
+    width: 100%; height: 20px;
+    background: rgba(255,255,255,0.25);
+    border-radius: 4px;
+  }
+  .box-label {
+    font-family: 'Baloo 2', cursive;
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: rgba(255,255,255,0.9);
+    letter-spacing: 1px;
+    z-index: 1;
+  }
+
+  .box-lid {
+    position: absolute;
+    top: 20px; left: 50%;
+    transform: translateX(-50%);
+    width: 170px; height: 44px;
+    background: #993C1D;
+    border-radius: 8px;
+    transform-origin: bottom center;
+    transition: transform 0.6s cubic-bezier(.23,1.4,.67,.9), opacity 0.4s;
+    z-index: 2;
+  }
+  .box-lid::before {
+    content: '';
+    position: absolute;
+    top: -28px; left: 50%; transform: translateX(-50%);
+    width: 20px; height: 36px;
+    background: #993C1D;
+    border-radius: 4px 4px 0 0;
+  }
+  .box-lid::after {
+    content: '🎀';
+    position: absolute;
+    top: -34px; left: 50%; transform: translateX(-50%);
+    font-size: 1.8rem;
+  }
+
+  .sparkles {
+    position: absolute;
+    inset: -30px;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+  .sparkle {
+    position: absolute;
+    font-size: 1.4rem;
+    animation: sparkle-fly 0.8s ease forwards;
+    opacity: 0;
+  }
+  .sparkle:nth-child(1) { top:10%; left:5%;  animation-delay:0.1s; }
+  .sparkle:nth-child(2) { top:5%;  right:10%; animation-delay:0.2s; }
+  .sparkle:nth-child(3) { bottom:15%; left:0%; animation-delay:0.15s; }
+  .sparkle:nth-child(4) { bottom:10%; right:5%; animation-delay:0.25s; }
+  .sparkle:nth-child(5) { top:40%; left:-5%; animation-delay:0.05s; }
+  .sparkle:nth-child(6) { top:30%; right:-5%; animation-delay:0.3s; }
+
+  @keyframes sparkle-fly {
+    0%   { opacity:0; transform: scale(0.5) translateY(0); }
+    50%  { opacity:1; }
+    100% { opacity:0; transform: scale(1.2) translateY(-20px); }
+  }
+  @keyframes shake {
+    0%,100% { transform: translateX(-50%); }
+    20% { transform: translateX(-54%); }
+    40% { transform: translateX(-46%); }
+    60% { transform: translateX(-53%); }
+    80% { transform: translateX(-47%); }
+  }
+
+  .tap-hint {
+    text-align: center;
+    color: #d85a30;
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 2rem;
+    animation: pulse-hint 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse-hint { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* ── Gallery ── */
+  .gallery-section {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 0 1rem;
+    display: none;
+  }
+  .gallery-section.show { display: block; animation: fadeUp 0.5s ease; }
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(20px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+
+  .gallery-title {
+    font-family: 'Baloo 2', cursive;
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #2C2C2A;
+    text-align: center;
+    margin: 0 0 1.5rem;
+  }
+
+  /* Main image */
+  .main-img-wrap {
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    background: #fff;
+    border: 0.5px solid #F0997B;
+    margin-bottom: 1rem;
+    aspect-ratio: 4/3;
+  }
+  .main-img-wrap img {
+    width: 100%; height: 100%;
+    object-fit: contain;
+    transition: opacity 0.3s, transform 0.4s;
+  }
+  .main-img-wrap img.switching {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  .img-counter {
+    position: absolute;
+    bottom: 12px; right: 14px;
+    background: rgba(0,0,0,0.5);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 99px;
+  }
+  .prev-btn, .next-btn {
+    position: absolute;
+    top: 50%; transform: translateY(-50%);
+    background: rgba(255,255,255,0.9);
+    border: none;
+    border-radius: 50%;
+    width: 40px; height: 40px;
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s;
+    z-index: 2;
+  }
+  .prev-btn { left: 12px; }
+  .next-btn { right: 12px; }
+  .prev-btn:hover, .next-btn:hover { background: #fff; }
+
+  /* Thumbnails */
+  .thumbs-row {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    scrollbar-width: none;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .thumb {
+    width: 72px; height: 72px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid transparent;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: border-color 0.2s, transform 0.2s;
+    background: #fff;
+    opacity: 0;
+    animation: thumb-pop 0.4s ease forwards;
+  }
+  .thumb:hover { transform: scale(1.06); }
+  .thumb.active { border-color: #d85a30; }
+  .thumb img { width:100%; height:100%; object-fit:cover; }
+
+  @keyframes thumb-pop {
+    from { opacity:0; transform: scale(0.7); }
+    to   { opacity:1; transform: scale(1); }
+  }
+
+  /* Product info strip */
+  .product-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #fff;
+    border: 0.5px solid #F0997B;
+    border-radius: 16px;
+    padding: 1.25rem 1.5rem;
+    margin-top: 1.5rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .product-strip h2 {
+    font-family: 'Baloo 2', cursive;
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: #2C2C2A;
+    margin: 0 0 4px;
+  }
+  .product-strip .age-tag {
+    font-size: 0.8rem;
+    background: #FAECE7;
+    color: #993C1D;
+    padding: 3px 10px;
+    border-radius: 99px;
+    font-weight: 700;
+  }
+  .price-add { display: flex; align-items: center; gap: 12px; }
+  .big-price {
+    font-family: 'Baloo 2', cursive;
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: #d85a30;
+  }
+  .btn-add-cart {
+    padding: 0.65rem 1.5rem;
+    background: #d85a30;
+    color: #fff;
+    border: none;
+    border-radius: 99px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.2s;
+    display: inline-block;
+  }
+  .btn-add-cart:hover { background: #993C1D; color: #fff; }
+</style>
+
+<div class="unbox-page">
+  <div class="unbox-hero">
+    <h1>🎁 Virtual Unboxing</h1>
+    <p>Tap the box to reveal your toy!</p>
+  </div>
+
+  <!-- Gift box -->
+  <div class="box-stage">
+    <div class="gift-box-wrap" id="giftBox">
+      <div class="sparkles">
+        <span class="sparkle">✨</span>
+        <span class="sparkle">🌟</span>
+        <span class="sparkle">⭐</span>
+        <span class="sparkle">💫</span>
+        <span class="sparkle">✨</span>
+        <span class="sparkle">🌟</span>
+      </div>
+      <div class="box-lid"></div>
+      <div class="box-body"><span class="box-label">TAP ME!</span></div>
+    </div>
+  </div>
+
+  <div class="tap-hint" id="tapHint">👆 Tap the box to unbox!</div>
+
+  <!-- Gallery (hidden until box opened) -->
+  <div class="gallery-section" id="gallerySection">
+    <div class="gallery-title">{{ product.name }}</div>
+
+    <div class="main-img-wrap">
+      {% if product_images %}
+        <img src="{{ product_images.0.image.url }}" alt="{{ product.name }}" id="mainImg">
+      {% else %}
+        <img src="{{ product.image.url }}" alt="{{ product.name }}" id="mainImg">
+      {% endif %}
+      <span class="img-counter" id="imgCounter">1 / {{ product_images|length }}</span>
+      <button class="prev-btn" id="prevBtn">&#8249;</button>
+      <button class="next-btn" id="nextBtn">&#8250;</button>
+    </div>
+
+    <div class="thumbs-row" id="thumbsRow">
+      {% for img in product_images %}
+      <div class="thumb {% if forloop.first %}active{% endif %}"
+           data-src="{{ img.image.url }}"
+           data-idx="{{ forloop.counter0 }}"
+           style="animation-delay: {{ forloop.counter0 }}00ms">
+        <img src="{{ img.image.url }}" alt="Image {{ forloop.counter }}">
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="product-strip">
+      <div>
+        <h2>{{ product.name }}</h2>
+        <span class="age-tag">Age: {{ product.age_range }}</span>
+      </div>
+      <div class="price-add">
+        <span class="big-price">₹{{ product.price }}</span>
+        <a href="{% url 'products:detail' product.slug %}" class="btn-add-cart">View Product →</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const box = document.getElementById('giftBox');
+const gallery = document.getElementById('gallerySection');
+const tapHint = document.getElementById('tapHint');
+const mainImg = document.getElementById('mainImg');
+const imgCounter = document.getElementById('imgCounter');
+const thumbs = document.querySelectorAll('.thumb');
+const total = thumbs.length;
+let current = 0;
+
+box.addEventListener('click', () => {
+  if (box.classList.contains('opened')) return;
+  box.classList.add('opened');
+  tapHint.style.display = 'none';
+  setTimeout(() => {
+    gallery.classList.add('show');
+    gallery.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 700);
+});
+
+function goTo(idx) {
+  if (idx < 0) idx = total - 1;
+  if (idx >= total) idx = 0;
+  current = idx;
+  mainImg.classList.add('switching');
+  setTimeout(() => {
+    mainImg.src = thumbs[idx].dataset.src;
+    mainImg.classList.remove('switching');
+  }, 200);
+  thumbs.forEach(t => t.classList.remove('active'));
+  thumbs[idx].classList.add('active');
+  imgCounter.textContent = `${idx + 1} / ${total}`;
+}
+
+document.getElementById('prevBtn').addEventListener('click', () => goTo(current - 1));
+document.getElementById('nextBtn').addEventListener('click', () => goTo(current + 1));
+thumbs.forEach(t => t.addEventListener('click', () => goTo(+t.dataset.idx)));
+
+// Keyboard nav
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') goTo(current - 1);
+  if (e.key === 'ArrowRight') goTo(current + 1);
+});
+</script>
+{% endblock %}

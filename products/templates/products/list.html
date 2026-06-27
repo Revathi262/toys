@@ -1,0 +1,274 @@
+{% extends 'base.html' %}
+{% block title %}{% if category %}{{ category.name }}{% else %}All Toys{% endif %} — ToyShop{% endblock %}
+
+{% block content %}
+<div class="shop-page">
+
+  <!-- Sidebar Filters -->
+  <aside class="filter-sidebar">
+    <div class="filter-header">
+      <h2>Filters</h2>
+      <a href="{% url 'products:list' %}" class="clear-filters">Clear all</a>
+    </div>
+    <form method="get" id="filter-form">
+      <div class="filter-group">
+        <label class="filter-label">Age Range</label>
+        {{ filter.form.age_range }}
+      </div>
+      <div class="filter-group">
+        <label class="filter-label">Category</label>
+        {{ filter.form.category }}
+      </div>
+      <div class="filter-group">
+        <label class="filter-label">Brand</label>
+        {{ filter.form.brand }}
+      </div>
+      <div class="filter-group">
+        <label class="filter-label">Price Range (₹)</label>
+        <div class="price-range">
+          {{ filter.form.min_price }}
+          <span>to</span>
+          {{ filter.form.max_price }}
+        </div>
+      </div>
+      <div class="filter-group checkbox-group">
+        {{ filter.form.in_stock }}
+        <label>In Stock Only</label>
+      </div>
+      <input type="hidden" name="sort" value="{{ sort }}">
+      <button type="submit" class="btn-primary full-width">Apply Filters</button>
+    </form>
+  </aside>
+
+  <!-- Product Grid -->
+  <main class="product-main">
+    <div class="shop-topbar">
+      <p class="result-count"><strong>{{ total }}</strong> products found</p>
+      <div class="sort-bar">
+        <label>Sort by:</label>
+        <select name="sort" form="sort-form" onchange="document.getElementById('sort-form').submit()">
+          <option value="newest"     {% if sort == 'newest' %}selected{% endif %}>Newest First</option>
+          <option value="price_low"  {% if sort == 'price_low' %}selected{% endif %}>Price: Low to High</option>
+          <option value="price_high" {% if sort == 'price_high' %}selected{% endif %}>Price: High to Low</option>
+          <option value="popular"    {% if sort == 'popular' %}selected{% endif %}>Most Popular</option>
+          <option value="name_az"    {% if sort == 'name_az' %}selected{% endif %}>Name: A to Z</option>
+          <option value="name_za"    {% if sort == 'name_za' %}selected{% endif %}>Name: Z to A</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Hidden sort form that carries all current filter params -->
+    <form method="get" id="sort-form">
+      {% for key, value in request.GET.items %}
+        {% if key != 'sort' and key != 'page' %}
+          <input type="hidden" name="{{ key }}" value="{{ value }}">
+        {% endif %}
+      {% endfor %}
+    </form>
+
+    {% if page_obj.object_list %}
+    <div class="product-grid">
+      {% for product in page_obj %}
+        {% include 'products/partials/product_card.html' %}
+      {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div class="pagination">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&sort={{ sort }}" class="page-btn">← Prev</a>
+      {% endif %}
+      {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}
+          <span class="page-btn active">{{ num }}</span>
+        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+          <a href="?page={{ num }}&sort={{ sort }}" class="page-btn">{{ num }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&sort={{ sort }}" class="page-btn">Next →</a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="empty-state large">
+      <span>🔍</span>
+      <h3>No products found</h3>
+      <p>Try adjusting your filters or <a href="{% url 'products:list' %}">view all toys</a>.</p>
+    </div>
+    {% endif %}
+  </main>
+
+</div>
+
+<style>
+/* ── Shop Layout ── */
+.shop-page {
+  display: flex;
+  gap: 2rem;
+  max-width: 1200px;
+  margin: 2rem auto;
+  padding: 0 1.25rem;
+  align-items: flex-start;
+}
+
+/* ── Sidebar ── */
+.filter-sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 1.25rem;
+  position: sticky;
+  top: 80px;
+}
+.filter-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+.filter-header h2 {
+  font-size: 16px;
+  font-weight: 800;
+  margin: 0;
+}
+.clear-filters {
+  font-size: 12px;
+  color: #f97316;
+  text-decoration: none;
+}
+.clear-filters:hover { text-decoration: underline; }
+
+.filter-group {
+  margin-bottom: 1.25rem;
+}
+.filter-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: #374151;
+  margin-bottom: 6px;
+}
+.filter-group select,
+.filter-group input[type="number"],
+.filter-group input[type="text"] {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 13px;
+  background: #f9fafb;
+}
+.price-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.price-range input {
+  width: 80px !important;
+}
+.price-range span {
+  font-size: 12px;
+  color: #6b7280;
+}
+.checkbox-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.checkbox-group label {
+  font-size: 13px;
+  color: #374151;
+}
+
+/* ── Product Main ── */
+.product-main {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ── Topbar ── */
+.shop-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+.result-count {
+  font-size: 14px;
+  color: #6b7280;
+  margin: 0;
+}
+.sort-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #374151;
+}
+.sort-bar select {
+  padding: 6px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 13px;
+  background: #fff;
+  cursor: pointer;
+}
+
+/* ── Product Grid ── */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+}
+
+/* ── Pagination ── */
+.pagination {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 2rem;
+}
+.page-btn {
+  padding: 8px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  color: #374151;
+  background: #fff;
+}
+.page-btn:hover  { background: #f97316; color: #fff; border-color: #f97316; }
+.page-btn.active { background: #f97316; color: #fff; border-color: #f97316; }
+
+/* ── Empty State ── */
+.empty-state.large {
+  text-align: center;
+  padding: 4rem 2rem;
+}
+.empty-state.large span { font-size: 60px; }
+.empty-state.large h3   { font-size: 20px; font-weight: 700; margin: 1rem 0 0.5rem; }
+.empty-state.large p    { font-size: 14px; color: #6b7280; }
+
+/* ── Responsive ── */
+@media (max-width: 1024px) {
+  .product-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 768px) {
+  .shop-page { flex-direction: column; }
+  .filter-sidebar { width: 100%; position: static; }
+  .product-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 480px) {
+  .product-grid { grid-template-columns: 1fr; }
+}
+</style>
+
+{% endblock %}

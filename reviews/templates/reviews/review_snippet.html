@@ -1,0 +1,59 @@
+<!-- Review Form (included in products/detail.html) -->
+{% if user.is_authenticated %}
+  {% if user_has_reviewed %}
+    <p class="already-reviewed">✅ You have already reviewed this product.</p>
+  {% else %}
+  <form method="post" action="{% url 'reviews:add' product.id %}" class="review-form">
+    {% csrf_token %}
+    <div class="star-rating-input">
+      {% for i in "54321" %}
+      <input type="radio" name="rating" id="star{{ i }}" value="{{ i }}">
+      <label for="star{{ i }}">★</label>
+      {% endfor %}
+    </div>
+    <textarea name="comment" rows="3" placeholder="Share your experience with this toy..."></textarea>
+    <button type="submit" class="btn-primary">Submit Review</button>
+  </form>
+  {% endif %}
+{% else %}
+  <p class="login-to-review">
+    <a href="{% url 'accounts:login' %}?next={{ request.path }}">Sign in</a> to leave a review.
+  </p>
+{% endif %}
+
+<!-- Reviews List -->
+<div class="reviews-list">
+  {% for review in reviews %}
+  <div class="review-card">
+    <div class="review-header">
+      <div class="reviewer-info">
+        <div class="reviewer-avatar">{{ review.user.first_name|first|upper }}</div>
+        <div>
+          <strong>{{ review.user.first_name }} {{ review.user.last_name|first }}.</strong>
+          {% if review.is_verified %}
+            <span class="verified-badge">✔ Verified Purchase</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="review-meta">
+        <div class="review-stars">
+          {% for i in "12345" %}
+            <span class="star {% if forloop.counter <= review.rating %}filled{% endif %}">★</span>
+          {% endfor %}
+        </div>
+        <span class="review-date">{{ review.created_at|date:"d M Y" }}</span>
+      </div>
+    </div>
+    <p class="review-comment">{{ review.comment }}</p>
+    {% if user == review.user %}
+    <form method="post" action="{% url 'reviews:delete' review.id %}" style="margin-top:8px">
+      {% csrf_token %}
+      <button type="submit" class="link-danger"
+              onclick="return confirm('Delete your review?')">Delete review</button>
+    </form>
+    {% endif %}
+  </div>
+  {% empty %}
+  <p class="no-reviews">No reviews yet — be the first to share your thoughts!</p>
+  {% endfor %}
+</div>

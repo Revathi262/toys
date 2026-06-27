@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block title %}My Wishlist — ToyShop{% endblock %}
+
+{% block content %}
+<div class="wishlist-page">
+  <div class="page-header">
+    <h1>♥ My Wishlist</h1>
+    <span class="wishlist-count">{{ items.count }} item{{ items.count|pluralize }}</span>
+  </div>
+
+  {% if items %}
+  <div class="wishlist-grid">
+    {% for item in items %}
+    <div class="wishlist-card">
+
+      <!-- Product Image -->
+      <a href="{% url 'products:detail' item.product.slug %}" class="wishlist-img-link">
+        {% with img=item.product.images.first %}
+          {% if img %}
+            <img src="{{ img.image.url }}" alt="{{ item.product.name }}" loading="lazy">
+          {% else %}
+            <div class="img-placeholder">🧸</div>
+          {% endif %}
+        {% endwith %}
+        {% if not item.product.is_in_stock %}
+          <span class="out-of-stock-overlay">Out of Stock</span>
+        {% endif %}
+        {% if item.product.discount %}
+          <span class="discount-badge">-{{ item.product.discount }}%</span>
+        {% endif %}
+      </a>
+
+      <!-- Product Info -->
+      <div class="wishlist-card-body">
+        <span class="age-tag">{{ item.product.get_age_range_display }}</span>
+        <h3>
+          <a href="{% url 'products:detail' item.product.slug %}">{{ item.product.name }}</a>
+        </h3>
+        {% if item.product.brand %}
+          <p class="brand-name">{{ item.product.brand.name }}</p>
+        {% endif %}
+
+        <div class="card-price">
+          {% if item.product.discount %}
+            <span class="price-now">₹{{ item.product.discounted_price }}</span>
+            <span class="price-was">₹{{ item.product.price }}</span>
+          {% else %}
+            <span class="price-now">₹{{ item.product.price }}</span>
+          {% endif %}
+        </div>
+
+        <p class="added-date">Added {{ item.added_at|date:"d M Y" }}</p>
+
+        <!-- Actions -->
+        <div class="wishlist-actions">
+          {% if item.product.is_in_stock %}
+          <form method="post" action="{% url 'wishlist:move_to_cart' item.id %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-primary btn-sm full-width">
+              🛒 Move to Cart
+            </button>
+          </form>
+          {% else %}
+            <button class="btn-primary btn-sm full-width" disabled>Out of Stock</button>
+          {% endif %}
+
+          <form method="post" action="{% url 'wishlist:remove' item.id %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-remove" title="Remove from wishlist">✕</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="wishlist-footer">
+    <a href="{% url 'products:list' %}" class="btn-outline">← Continue Shopping</a>
+  </div>
+
+  {% else %}
+  <div class="empty-wishlist">
+    <div class="empty-icon">♡</div>
+    <h2>Your wishlist is empty</h2>
+    <p>Save your favourite toys here so you never lose track of them!</p>
+    <a href="{% url 'products:list' %}" class="btn-primary btn-lg">Browse Toys</a>
+  </div>
+  {% endif %}
+</div>
+
+<style>
+.wishlist-page { padding: 2rem 1.25rem; max-width: 1100px; margin: 0 auto; }
+.page-header { display: flex; align-items: center; gap: 12px; margin-bottom: 1.5rem; }
+.page-header h1 { font-size: 24px; font-weight: 800; }
+.wishlist-count { background: #f3f4f6; border-radius: 99px; padding: 4px 12px; font-size: 13px; font-weight: 600; color: #6b7280; }
+
+.wishlist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1.25rem; margin-bottom: 2rem; }
+
+.wishlist-card { background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.06); transition: transform .2s; }
+.wishlist-card:hover { transform: translateY(-3px); }
+
+.wishlist-img-link { display: block; position: relative; aspect-ratio: 1; overflow: hidden; background: #f9fafb; }
+.wishlist-img-link img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
+.wishlist-card:hover .wishlist-img-link img { transform: scale(1.05); }
+
+.wishlist-card-body { padding: 12px; }
+.wishlist-card-body h3 { font-size: 14px; font-weight: 700; margin: 5px 0 3px; line-height: 1.3; }
+.wishlist-card-body h3 a { color: #1a1a2e; }
+.wishlist-card-body h3 a:hover { color: #f97316; text-decoration: none; }
+.added-date { font-size: 11px; color: #9ca3af; margin: 5px 0 10px; }
+
+.wishlist-actions { display: flex; gap: 6px; align-items: center; }
+.wishlist-actions form:first-child { flex: 1; }
+.btn-remove { background: none; border: 1.5px solid #e5e7eb; border-radius: 8px; padding: 6px 10px; color: #9ca3af; cursor: pointer; font-size: 14px; flex-shrink: 0; }
+.btn-remove:hover { border-color: #dc2626; color: #dc2626; }
+
+.wishlist-footer { padding-top: 1rem; }
+
+.empty-wishlist { text-align: center; padding: 5rem 1rem; }
+.empty-icon { font-size: 72px; color: #fca5a5; margin-bottom: 1rem; line-height: 1; }
+.empty-wishlist h2 { font-size: 24px; font-weight: 800; margin-bottom: 8px; }
+.empty-wishlist p { color: #6b7280; margin-bottom: 1.5rem; }
+
+@media (max-width: 640px) {
+  .wishlist-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+{% endblock %}

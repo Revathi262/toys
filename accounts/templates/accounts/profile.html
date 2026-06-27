@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Edit Profile — ToyShop{% endblock %}
+
+{% block content %}
+<div class="form-page">
+  <div class="form-card">
+    <h1>Edit Profile</h1>
+    <form method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      <h3>Personal Information</h3>
+      {% for field in u_form %}
+      <div class="field-group">
+        <label>{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}<span class="field-error">{{ field.errors.0 }}</span>{% endif %}
+      </div>
+      {% endfor %}
+      <h3>Profile Details</h3>
+      {% for field in p_form %}
+      <div class="field-group {% if field.field.widget.input_type == 'checkbox' %}checkbox-group{% endif %}">
+        <label>{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}<span class="field-error">{{ field.errors.0 }}</span>{% endif %}
+      </div>
+      {% endfor %}
+      <div class="form-actions">
+        <a href="{% url 'accounts:dashboard' %}" class="btn-outline">Cancel</a>
+        <button type="submit" class="btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,54 @@
+{# ── Coupon section — paste this inside your cart template ── #}
+
+{% load humanize %}
+
+{# Apply form #}
+<div class="coupon-section">
+  <h5>Have a coupon?</h5>
+  <form method="post" action="{% url 'coupons:apply' %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{% url 'cart:cart_detail' %}">
+    <input type="hidden" name="cart_total" value="{{ cart_total }}">
+    <div class="input-group">
+      <input type="text" name="code" class="form-control" placeholder="Coupon code">
+      <button class="btn btn-outline-secondary" type="submit">Apply</button>
+    </div>
+  </form>
+
+  {% if coupon %}
+  {# Remove form #}
+  <div class="mt-2 d-flex align-items-center justify-content-between">
+    <span class="text-success">
+      ✅ <strong>{{ coupon.code }}</strong> applied
+      {% if coupon.discount_type == 'percentage' %}
+        ({{ coupon.discount_value }}% off)
+      {% else %}
+        (₹{{ coupon.discount_value }} off)
+      {% endif %}
+    </span>
+    <form method="post" action="{% url 'coupons:remove' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'cart:cart_detail' %}">
+      <button class="btn btn-sm btn-link text-danger">Remove</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+{# Order summary — include discount row #}
+<table class="table">
+  <tr>
+    <td>Subtotal</td>
+    <td>₹{{ cart_total }}</td>
+  </tr>
+  {% if coupon and discount_amount %}
+  <tr class="text-success">
+    <td>Discount ({{ coupon.code }})</td>
+    <td>− ₹{{ discount_amount }}</td>
+  </tr>
+  {% endif %}
+  <tr class="fw-bold">
+    <td>Total</td>
+    <td>₹{{ final_total }}</td>
+  </tr>
+</table>

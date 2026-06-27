@@ -1,0 +1,325 @@
+{% extends 'base.html' %}
+{% block title %}Age Calculator — Toys by Age{% endblock %}
+
+{% block content %}
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&family=Fredoka+One&display=swap');
+
+  .calc-wrap {
+    max-width: 680px;
+    margin: 2.5rem auto;
+    padding: 0 1rem 3rem;
+    font-family: 'Nunito', sans-serif;
+  }
+  .calc-header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+  .calc-header h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2.4rem;
+    color: #1D9E75;
+    margin: 0 0 0.4rem;
+  }
+  .calc-header p { color: #888780; font-size: 1rem; margin: 0; }
+
+  .input-card {
+    background: #fff;
+    border: 0.5px solid #D3D1C7;
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+  }
+  .dob-row {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+  }
+  .dob-row label {
+    font-size: 0.85rem;
+    color: #5F5E5A;
+    font-weight: 600;
+    display: block;
+    margin-bottom: 6px;
+  }
+  .dob-row input[type="date"] {
+    padding: 0.65rem 1rem;
+    border: 0.5px solid #B4B2A9;
+    border-radius: 10px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    color: #2C2C2A;
+    background: #FAFAF8;
+    flex: 1;
+    min-width: 180px;
+  }
+  .dob-row input[type="date"]:focus {
+    outline: none;
+    border-color: #1D9E75;
+    box-shadow: 0 0 0 3px #E1F5EE;
+  }
+  .btn-calc {
+    padding: 0.7rem 2rem;
+    background: #1D9E75;
+    color: #fff;
+    border: none;
+    border-radius: 99px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+    white-space: nowrap;
+  }
+  .btn-calc:hover { background: #0F6E56; }
+
+  .age-badge {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    background: #E1F5EE;
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    margin-top: 1.25rem;
+  }
+  .age-badge.show { display: flex; }
+  .age-badge .age-num {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2.2rem;
+    color: #0F6E56;
+    line-height: 1;
+  }
+  .age-badge .age-text { font-size: 0.9rem; color: #085041; font-weight: 600; }
+  .age-badge .age-sub { font-size: 0.8rem; color: #1D9E75; }
+
+  .results-section { display: none; }
+  .results-section.show { display: block; }
+
+  .section-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.3rem;
+    color: #2C2C2A;
+    margin: 1.8rem 0 1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dev-tips {
+    background: #E1F5EE;
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .dev-tips ul {
+    margin: 0;
+    padding-left: 1.2rem;
+    color: #085041;
+    font-size: 0.9rem;
+    line-height: 1.8;
+  }
+
+  .products-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 14px;
+  }
+  .product-card {
+    background: #fff;
+    border: 0.5px solid #D3D1C7;
+    border-radius: 12px;
+    overflow: hidden;
+    text-decoration: none;
+    color: inherit;
+    transition: box-shadow 0.2s, transform 0.2s;
+    display: block;
+  }
+  .product-card:hover { transform: translateY(-3px); border-color: #1D9E75; }
+  .product-card img {
+    width: 100%;
+    height: 130px;
+    object-fit: cover;
+    background: #F1EFE8;
+    display: block;
+  }
+  .product-card .card-body { padding: 0.75rem; }
+  .product-card .card-name { font-size: 0.88rem; font-weight: 700; color: #2C2C2A; margin: 0 0 4px; }
+  .product-card .card-age { font-size: 0.75rem; color: #888780; margin: 0 0 6px; }
+  .product-card .card-price { font-size: 0.95rem; font-weight: 700; color: #1D9E75; }
+
+  .no-products { text-align: center; color: #888780; padding: 2rem; font-size: 0.9rem; }
+
+  .browse-all {
+    display: inline-block;
+    margin-top: 1.5rem;
+    padding: 0.7rem 1.8rem;
+    background: #E1F5EE;
+    color: #0F6E56;
+    border-radius: 99px;
+    font-weight: 700;
+    text-decoration: none;
+    font-size: 0.9rem;
+    transition: background 0.2s;
+  }
+  .browse-all:hover { background: #9FE1CB; }
+</style>
+
+<div class="calc-wrap">
+  <div class="calc-header">
+    <h1>🎂 Age Calculator</h1>
+    <p>Enter your child's date of birth — we'll show the perfect toys!</p>
+  </div>
+
+  <div class="input-card">
+    <div class="dob-row">
+      <div style="flex:1; min-width:180px">
+        <label for="dobInput">Child's Date of Birth</label>
+        <input type="date" id="dobInput" max="">
+      </div>
+      <button class="btn-calc" id="btnCalc">Find Toys 🎯</button>
+    </div>
+
+    <div class="age-badge" id="ageBadge">
+      <div>
+        <div class="age-num" id="ageNum">—</div>
+      </div>
+      <div>
+        <div class="age-text" id="ageText"></div>
+        <div class="age-sub" id="ageSub"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="results-section" id="resultsSection">
+    <div class="dev-tips">
+      <div class="section-title">🌱 Development at this age</div>
+      <ul id="devTipsList"></ul>
+    </div>
+
+    <div class="section-title">🧸 Recommended Toys</div>
+    <div class="products-grid" id="productsGrid">
+      <div class="no-products">Loading...</div>
+    </div>
+    <a href="/products/" class="browse-all">Browse all toys →</a>
+  </div>
+</div>
+
+<script>
+const DEV_TIPS = {
+  infant: [
+    "Responds to sounds and familiar voices",
+    "Develops grasp reflex and hand-eye coordination",
+    "Tummy time builds neck and core strength",
+    "Bright contrasting colours stimulate vision",
+  ],
+  toddler: [
+    "Begins symbolic play (pretending objects are something else)",
+    "Rapidly expanding vocabulary — 50+ words",
+    "Loves sorting shapes, stacking, and cause-effect toys",
+    "Short attention span — simple, open-ended toys work best",
+  ],
+  preschool: [
+    "Imaginative and role-play skills flourish",
+    "Developing fine motor skills — drawing, cutting, building",
+    "Curious about how things work (STEM beginnings!)",
+    "Benefits from cooperative play with other children",
+  ],
+  school: [
+    "Logical thinking and strategy games are engaging",
+    "Interests become more specific — themes, hobbies",
+    "Benefits from challenges that build persistence",
+    "Social play and team-based games are popular",
+  ],
+  tween: [
+    "Enjoys complex puzzles, coding, and science kits",
+    "Creative hobbies like art, music, and crafting",
+    "Independent projects and self-directed learning",
+    "Tech-integrated toys and STEM challenges are hits",
+  ],
+};
+
+function getAgeGroup(years, months) {
+  if (years < 1) return 'infant';
+  if (years < 3) return 'toddler';
+  if (years < 6) return 'preschool';
+  if (years < 10) return 'school';
+  return 'tween';
+}
+
+function getAgeRange(years) {
+  if (years < 1) return '0-1';
+  if (years < 3) return '1-3';
+  if (years < 6) return '3-6';
+  if (years < 10) return '6-10';
+  return '10+';
+}
+
+document.getElementById('dobInput').max = new Date().toISOString().split('T')[0];
+
+document.getElementById('btnCalc').addEventListener('click', () => {
+  const dob = document.getElementById('dobInput').value;
+  if (!dob) { alert('Please enter a date of birth!'); return; }
+
+  const birth = new Date(dob);
+  const now = new Date();
+  let years = now.getFullYear() - birth.getFullYear();
+  let months = now.getMonth() - birth.getMonth();
+  if (months < 0) { years--; months += 12; }
+  if (years < 0) { alert('Please enter a valid past date.'); return; }
+
+  const totalMonths = years * 12 + months;
+  if (totalMonths > 180) { alert('Please enter a child under 15 years.'); return; }
+
+  const ageBadge = document.getElementById('ageBadge');
+  const ageNum = document.getElementById('ageNum');
+  const ageText = document.getElementById('ageText');
+  const ageSub = document.getElementById('ageSub');
+
+  if (years === 0) {
+    ageNum.textContent = months;
+    ageText.textContent = `${months} month${months !== 1 ? 's' : ''} old`;
+  } else {
+    ageNum.textContent = years;
+    ageText.textContent = `${years} year${years !== 1 ? 's' : ''}${months > 0 ? ` ${months} month${months !== 1 ? 's' : ''}` : ''} old`;
+  }
+  ageSub.textContent = `Born ${birth.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+  ageBadge.classList.add('show');
+
+  const group = getAgeGroup(years, months);
+  const tips = DEV_TIPS[group] || DEV_TIPS.toddler;
+  const tipsList = document.getElementById('devTipsList');
+  tipsList.innerHTML = tips.map(t => `<li>${t}</li>`).join('');
+
+  const ageRange = getAgeRange(years);
+  document.getElementById('productsGrid').innerHTML = '<div class="no-products">Loading toys...</div>';
+  document.getElementById('resultsSection').classList.add('show');
+
+  fetch(`/products/by-age/?age=${ageRange}`)
+    .then(r => r.json())
+    .then(data => renderProducts(data.products))
+    .catch(() => {
+      document.getElementById('productsGrid').innerHTML =
+        '<div class="no-products">Could not load products. <a href="/products/">Browse all →</a></div>';
+    });
+});
+
+function renderProducts(products) {
+  const grid = document.getElementById('productsGrid');
+  if (!products || products.length === 0) {
+    grid.innerHTML = '<div class="no-products">No products found for this age. <a href="/products/">Browse all →</a></div>';
+    return;
+  }
+  grid.innerHTML = products.map(p => `
+    <a class="product-card" href="/products/${p.slug}/">
+      ${p.image
+        ? `<img src="${p.image}" alt="${p.name}">`
+        : `<div style="width:100%;height:130px;background:#E1F5EE;display:flex;align-items:center;justify-content:center;font-size:2.5rem;">🧸</div>`}
+      <div class="card-body">
+        <p class="card-name">${p.name}</p>
+        <p class="card-age">Age: ${p.age_range}</p>
+        <p class="card-price">₹${p.price}</p>
+      </div>
+    </a>`).join('');
+}
+</script>
+{% endblock %}

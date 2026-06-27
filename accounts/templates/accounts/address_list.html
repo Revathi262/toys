@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}My Addresses — ToyShop{% endblock %}
+
+{% block content %}
+<div class="form-page">
+  <div class="page-header">
+    <h1>Saved Addresses</h1>
+    <a href="{% url 'accounts:address_add' %}" class="btn-primary">+ Add New Address</a>
+  </div>
+  {% if addresses %}
+    <div class="address-grid">
+      {% for addr in addresses %}
+      <div class="address-card {% if addr.is_default %}default{% endif %}">
+        <div class="addr-type-badge">{{ addr.get_address_type_display }}</div>
+        {% if addr.is_default %}<span class="default-badge">Default</span>{% endif %}
+        <strong>{{ addr.full_name }}</strong>
+        <p>{{ addr.address_line1 }}{% if addr.address_line2 %}, {{ addr.address_line2 }}{% endif %}</p>
+        <p>{{ addr.city }}, {{ addr.state }} — {{ addr.pincode }}</p>
+        <p>📞 {{ addr.phone }}</p>
+        <div class="addr-actions">
+          <a href="{% url 'accounts:address_edit' addr.pk %}" class="btn-small">Edit</a>
+          <form method="post" action="{% url 'accounts:address_delete' addr.pk %}" style="display:inline">
+            {% csrf_token %}
+            <button type="submit" class="btn-small danger" onclick="return confirm('Remove this address?')">Remove</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state large"><span>📍</span><p>No addresses saved yet.</p></div>
+  {% endif %}
+</div>
+{% endblock %}
